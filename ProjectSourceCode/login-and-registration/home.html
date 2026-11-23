@@ -17,39 +17,48 @@
         <div class="brand-name">PickupFinder</div>
       </div>
 
+      <!-- Filters for the games on the map; filters.js runs them. -->
       <form class="filters" onsubmit="return false">
-        <div class="eyebrow">Filters</div>
+        <div class="filters-head">
+          <div class="eyebrow">Filters</div>
+          <button type="button" class="link-btn" id="clear-filters" hidden>Clear filter</button>
+        </div>
 
         <div class="field">
           <label for="f-loc">Location</label>
-          <input id="f-loc" type="text" placeholder="Near me · 5 mi">
+          <input id="f-loc" type="text" placeholder="Park, court, or address" autocomplete="off">
         </div>
 
         <div class="field">
           <label for="f-time">Time</label>
           <select id="f-time">
-            <option>Today · Any time</option>
-            <option>Tonight</option>
-            <option>This weekend</option>
+            <option value="any">Any time</option>
+            <option value="today">Today</option>
+            <option value="tonight">Tonight (after 5 PM)</option>
+            <option value="weekend">This weekend</option>
+            <option value="week">Next 7 days</option>
           </select>
         </div>
 
         <fieldset class="field">
           <legend>Activity</legend>
+          <span class="hint">Pick none to see every sport.</span>
           <div class="chips">
-            <button type="button" class="chip" aria-pressed="true">Basketball</button>
-            <button type="button" class="chip" aria-pressed="false">Soccer</button>
-            <button type="button" class="chip" aria-pressed="false">Volleyball</button>
-            <button type="button" class="chip" aria-pressed="false">Pickleball</button>
+            <button type="button" class="chip" data-sport="basketball" aria-pressed="false">Basketball</button>
+            <button type="button" class="chip" data-sport="soccer" aria-pressed="false">Soccer</button>
+            <button type="button" class="chip" data-sport="volleyball" aria-pressed="false">Volleyball</button>
+            <button type="button" class="chip" data-sport="tennis" aria-pressed="false">Tennis</button>
+            <button type="button" class="chip" data-sport="pickleball" aria-pressed="false">Pickleball</button>
+            <button type="button" class="chip" data-sport="football" aria-pressed="false">Football</button>
           </div>
         </fieldset>
 
         <div class="field">
           <label for="f-skill">Skill level</label>
           <select id="f-skill">
-            <option>Any level</option>
-            <option>Casual</option>
-            <option>Competitive</option>
+            <option value="any">Any level</option>
+            <option value="casual">Casual</option>
+            <option value="competitive">Competitive</option>
           </select>
         </div>
 
