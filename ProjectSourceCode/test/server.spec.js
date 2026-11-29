@@ -30,6 +30,8 @@ describe("Web server (index.js)", () => {
       ["/login-and-registration/login.html", "text/html"],
       ["/login-and-registration/home.js", "text/javascript"],
       ["/firebase/events.js", "text/javascript"],
+      ["/firebase/chat.js", "text/javascript"],
+      ["/social/global-chat.js", "text/javascript"],
       ["/assets/style.css", "text/css"],
     ]) {
       const res = await chai.request(app).get(url);

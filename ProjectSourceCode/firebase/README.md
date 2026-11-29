@@ -13,6 +13,7 @@ Pickup games live in the Firestore `events` collection, the feedback players lea
 | `notifications.js` | Notification settings (email, text, desktop; match alerts, reminders, feedback requests) and the in-app inbox ([below](#notifications)). The notifier in [`../notifier/`](../notifier/) sends the messages. |
 | `friends.js` | Friend requests, the friends list, finding players by name, and friends' upcoming games ([below](#friends)). |
 | `presence.js` | Who's online now: checking in while a page is open, and the live list of players online ([below](#whos-online)). |
+| `chat.js` | Global chat: send messages and subscribe to the latest 50; [setup and test instructions](../social/GLOBAL_CHAT.md). |
 | `social-helpers.js` | Plain helpers for those two (`pairId`, `isOnline`, ...), with no Firebase imports, so they're unit tested in `../test/social-helpers.spec.js`. |
 | `firebase-messaging-sw.js` | Service worker that shows desktop notifications while the site is closed. |
 | `firestore.rules` | Security rules for `users`, `events`, `feedback`, `sportsmanship`, `notificationSettings`, `notifications`, `friendships`, and `presence`. |

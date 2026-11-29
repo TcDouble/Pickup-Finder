@@ -382,6 +382,21 @@ body.centered {
   gap: 14px;
   box-shadow: 6px 6px 0 var(--gold);
 }
+/* Shared chat keeps its composer visible while the conversation scrolls. */
+.chat-panel { overflow: hidden; }
+.chat-panel > :not(.chat-messages) { flex-shrink: 0; }
+.chat-messages { position: relative; flex: 1 1 auto; min-height: 70px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+.chat-message { flex-shrink: 0; align-self: flex-start; width: fit-content; max-width: 95%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--divider); border-radius: 10px; overflow-wrap: anywhere; }
+.chat-message-own { align-self: flex-end; background: var(--gold-tint); border-color: var(--gold-dark); }
+.chat-message-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 12px; }
+.chat-message-meta time { color: var(--muted); font-size: 11px; }
+.chat-message-text { margin: 5px 0 0; white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+.chat-form { display: flex; flex-direction: column; gap: 8px; }
+.chat-form textarea { resize: none; min-height: 64px; }
+.chat-compose-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.chat-panel .hint { margin: 0; }
+.chat-panel .message:empty { display: none; }
+
 .panel-head { display: flex; gap: 12px; align-items: flex-start; }
 .panel-title { flex-grow: 1; display: flex; flex-direction: column; gap: 4px; }
 .panel-title .eyebrow { font-size: 12px; color: var(--muted); }

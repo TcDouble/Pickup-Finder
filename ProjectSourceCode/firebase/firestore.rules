@@ -56,6 +56,26 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
+    // globalMessages/{messageId}: shared chat, immutable after sending.
+    // Names must match the sender's profile at send time, not a supplied alias.
+    // ------------------------------------------------------------------
+    match /globalMessages/{messageId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['senderId', 'senderName', 'text', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt'])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        // Also reject Unicode-only spaces (e.g. a full-width Chinese space).
+        && request.resource.data.text.matches('[\\s\\S]*[^\\s\\p{Z}\\x{000B}\\x{FEFF}][\\s\\S]*')
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
     // events/{eventId}: pickup games. See README.md for the data model.
     // ------------------------------------------------------------------
     match /events/{eventId} {

@@ -76,6 +76,10 @@
           <span class="grow">Rate players</span>
           <span class="badge" id="rate-badge" hidden></span>
         </button>
+        <button type="button" data-panel="chat" aria-pressed="false">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11a8 8 0 0 1-8 8H7l-5 3V11a9 9 0 0 1 19 0Z"></path></svg>
+          <span>Global chat</span>
+        </button>
         <button type="button" data-panel="friends" aria-pressed="false">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span class="grow">Friends</span>
@@ -364,6 +368,29 @@
           <div id="rate-game-summary"></div>
           <div class="list" id="rate-players"></div>
         </div>
+      </section>
+
+      <section class="panel chat-panel" id="panel-chat" aria-label="Global chat" hidden>
+        <div class="panel-head">
+          <div class="panel-title">
+            <div class="eyebrow">Community</div>
+            <h2>Global chat</h2>
+          </div>
+          <button type="button" class="close-btn" aria-label="Close Global chat">×</button>
+        </div>
+        <p id="chat-status" class="hint" role="status">Connecting to Global chat…</p>
+        <div id="chat-messages" class="chat-messages" role="log" aria-label="Global chat messages" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+        <p id="chat-error" class="message" role="alert"></p>
+        <button type="button" id="chat-retry" class="btn" hidden>Reconnect</button>
+        <form id="chat-form" class="chat-form">
+          <label for="chat-input">Message everyone</label>
+          <textarea id="chat-input" rows="2" maxlength="500" placeholder="Find a teammate or say hello…" aria-describedby="chat-help chat-count" disabled></textarea>
+          <div class="chat-compose-actions">
+            <span id="chat-count" class="hint">0 / 500</span>
+            <button type="submit" id="chat-send" class="btn primary" disabled>Send</button>
+          </div>
+          <p id="chat-help" class="hint">Enter to send · Shift+Enter for a new line</p>
+        </form>
       </section>
 
       <!-- Friends list (GitHub issue #33); ../social/friends-panel.js runs it. -->
@@ -706,5 +733,6 @@
   <script type="module" src="../rate-players/rate-players.js"></script>
   <script type="module" src="../social/friends-panel.js"></script>
   <script type="module" src="../social/online-panel.js"></script>
+  <script type="module" src="../social/global-chat.js"></script>
 </body>
 </html>

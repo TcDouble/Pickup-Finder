@@ -31,9 +31,10 @@ async function loadModules(tag) {
   const notifications = await import(`../notifications.js?as=${tag}`);
   const friends = await import(`../friends.js?as=${tag}`);
   const presence = await import(`../presence.js?as=${tag}`);
+  const chat = await import(`../chat.js?as=${tag}`);
   const config = await import(`./emulator-config.js?as=${tag}`);
   return {
-    modules: { ...events, ...sportsmanship, ...matchmaking, ...notifications, ...friends, ...presence },
+    modules: { ...events, ...sportsmanship, ...matchmaking, ...notifications, ...friends, ...presence, ...chat },
     config,
   };
 }
