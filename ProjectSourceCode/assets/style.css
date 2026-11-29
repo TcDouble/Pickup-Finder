@@ -541,6 +541,9 @@ body.centered {
 
 /* The popup when a pin is clicked */
 .pin-popup {
+  background: var(--paper);
+  padding: 10px;
+  border-radius: 8px;
   min-width: 200px;
   max-width: 260px;
   font-family: var(--font);
@@ -552,6 +555,9 @@ body.centered {
 .pin-popup p { margin: 0; }
 .pin-popup ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .pin-popup li + li { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider); }
+.pin-rsvp { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.pin-rsvp .btn:disabled { cursor: default; opacity: 0.65; }
+.pin-rsvp .message, .pin-rsvp .hint { font-size: 12px; }
 
 /* ---------- Home: Notifications, Recommended, and Rate players panels ---------- */
 /* Text only screen readers hear, such as "Unread:" before an inbox item. */

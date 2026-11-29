@@ -100,6 +100,17 @@ export function gameCountText(count) {
   return count === 0 ? "No upcoming games yet" : `${plural(count, "game")} available`;
 }
 
+/** RSVP action for the current player. Members can leave even a full game. */
+export function pinRsvpState(event, uid, now = new Date()) {
+  if (!uid) return { label: "Sign in to join", action: null };
+  if (event.status === "cancelled") return { label: "Cancelled", action: null };
+  if (!validDate(event.startTime) || event.startTime <= now) return { label: "Started or unavailable", action: null };
+  if (event.hostId === uid) return { label: "Hosting", action: null, hint: "You host this event. Manage it from My games." };
+  if (event.participantIds?.includes(uid)) return { label: "Leave event", action: "leave" };
+  if (event.participantIds?.length >= event.playerLimit) return { label: "Full", action: null };
+  return { label: "Join event", action: "join" };
+}
+
 // ---------------------------------------------------------------------------
 // Internals
 // ---------------------------------------------------------------------------

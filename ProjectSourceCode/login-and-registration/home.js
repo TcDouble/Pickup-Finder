@@ -1,6 +1,6 @@
 import { auth, db, storage } from "../firebase/firebase-config.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { watchEvents, listMyEvents, friendlyEventError } from "../firebase/events.js";
+import { watchEvents, listMyEvents, friendlyEventError, rsvpToEvent, cancelRsvp } from "../firebase/events.js";
 import { getPlayerStats } from "../firebase/sportsmanship.js";
 import { DEFAULT_PHOTO, SPORT_NAMES, friendlyError, hasProfile } from "./auth-helpers.js";
 import { photoError } from "./validateRegistration.js";
@@ -12,7 +12,7 @@ import { getShowOnline, setShowOnline } from "../firebase/presence.js";
 import { loadMySettings, settingsChanged } from "../assets/my-settings.js";
 import { geocode } from "../assets/geocode.js";
 import { setupEventFilters } from "./filters.js";
-import { gameCountText, gameDetails, groupIntoPins, pinLook, pinTitle } from "./map-pins.js";
+import { gameCountText, gameDetails, groupIntoPins, pinLook, pinTitle, pinRsvpState } from "./map-pins.js";
 import { el } from "../assets/panel-helpers.js";
 
 const $ = (id) => document.getElementById(id);
@@ -612,6 +612,9 @@ let infoWindow;
 // Game pins by pin.key from map-pins.js: { marker, pin, look }. Live updates
 // change these in place, so an open popup stays open with the new numbers.
 const pinMarkers = new Map();
+// Keep pending/error state outside the popup DOM: Firestore can redraw it
+// while a request is in flight, including when another player joins.
+const pinRsvpRequests = new Map();
 let openPinKey = null;
 let userMarker = null;
 let trackingId = null;
@@ -848,7 +851,7 @@ function pinPopup(pin) {
   ];
 
   if (games.length === 1) {
-    return el("div", { class: "pin-popup" }, el("h3", {}, first.name), where, whenAndWho(first));
+    return el("div", { class: "pin-popup" }, el("h3", {}, first.name), where, whenAndWho(first), pinRsvpControls(pin.events[0]));
   }
   return el(
     "div",
@@ -858,7 +861,7 @@ function pinPopup(pin) {
     el(
       "ul",
       {},
-      games.map((game) =>
+      games.map((game, index) =>
         el(
           "li",
           {},
@@ -866,10 +869,60 @@ function pinPopup(pin) {
           // Only when this game saved a different name for the same spot.
           game.place !== first.place && el("p", {}, game.place),
           whenAndWho(game),
+          pinRsvpControls(pin.events[index]),
         ),
       ),
     ),
   );
+}
+
+function refreshOpenPin() {
+  const open = pinMarkers.get(openPinKey);
+  if (open) infoWindow.setContent(pinPopup(open.pin));
+}
+
+function pinRsvpControls(event) {
+  const state = pinRsvpState(event, auth.currentUser?.uid);
+  const request = pinRsvpRequests.get(event.id);
+  const pending = request?.pending;
+  const label = pending ? (request.action === "join" ? "Joining…" : "Leaving…") : state.label;
+  const button = el("button", {
+    type: "button",
+    class: `btn${state.action === "join" ? " primary" : ""}`,
+    "aria-label": `${label}: ${gameDetails(event).name}`,
+    disabled: pending || !state.action,
+    onclick: () => changePinRsvp(event, state.action),
+  }, label);
+  return el("div", { class: "pin-rsvp", "aria-busy": String(Boolean(pending)) },
+    button,
+    state.hint && el("p", { class: "hint" }, state.hint),
+    request?.message && el("p", {
+      class: `message${request.ok ? " ok" : ""}`,
+      role: request.ok ? "status" : "alert",
+    }, request.message));
+}
+
+async function changePinRsvp(event, action) {
+  if (!action || pinRsvpRequests.get(event.id)?.pending) return;
+  pinRsvpRequests.set(event.id, { pending: true, action });
+  refreshOpenPin();
+  try {
+    await (action === "join" ? rsvpToEvent(event.id) : cancelRsvp(event.id));
+    pinRsvpRequests.set(event.id, {
+      pending: false, ok: true,
+      message: action === "join" ? "You joined this event." : "You left this event.",
+    });
+    // watchEvents supplies the authoritative player count and membership.
+    // If My games is also open, refresh its current tab as well.
+    if (!$("panel-games").hidden) {
+      const selected = document.querySelector('#panel-games .tabs button[aria-pressed="true"]');
+      loadMyGames(selected?.textContent.trim().toLowerCase() ?? "joined");
+    }
+  } catch (err) {
+    pinRsvpRequests.set(event.id, { pending: false, ok: false, message: friendlyEventError(err) });
+  } finally {
+    refreshOpenPin();
+  }
 }
 
 function stopTracking() {

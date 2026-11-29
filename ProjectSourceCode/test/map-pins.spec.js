@@ -11,10 +11,34 @@ import {
   pinLook,
   pinPosition,
   pinTitle,
+  pinRsvpState,
 } from "../login-and-registration/map-pins.js";
 
 // Times are checked in Boulder's time zone so the tests pass anywhere.
 const timeZone = "America/Denver";
+
+describe("Map pin RSVP actions", () => {
+  const now = new Date("2026-11-20T12:00:00Z");
+  const event = { startTime: new Date("2026-11-21T12:00:00Z"), hostId: "host", participantIds: ["host"], playerLimit: 2, status: "scheduled" };
+  it("offers join to nonmembers, and leave after joining", () => {
+    expect(pinRsvpState(event, "player", now).action).to.equal("join");
+    expect(pinRsvpState({ ...event, participantIds: ["host", "player"] }, "player", now).action).to.equal("leave");
+  });
+  it("blocks a full game for outsiders while allowing members to leave", () => {
+    const full = { ...event, participantIds: ["host", "player"] };
+    expect(pinRsvpState(full, "outsider", now)).to.deep.equal({ label: "Full", action: null });
+    expect(pinRsvpState(full, "player", now).action).to.equal("leave");
+  });
+  it("prevents hosts from leaving their event", () => {
+    expect(pinRsvpState(event, "host", now)).to.include({ label: "Hosting", action: null });
+  });
+  it("blocks anonymous, cancelled, started and missing-time events", () => {
+    expect(pinRsvpState(event, null, now).action).to.equal(null);
+    expect(pinRsvpState({ ...event, status: "cancelled" }, "player", now).action).to.equal(null);
+    expect(pinRsvpState({ ...event, startTime: now }, "player", now).action).to.equal(null);
+    expect(pinRsvpState({ ...event, startTime: null }, "player", now).action).to.equal(null);
+  });
+});
 // Newer Node versions put a narrow no-break space before AM/PM.
 const plain = (text) => text.replace(/ /g, " ");
 
