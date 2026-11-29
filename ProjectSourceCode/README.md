@@ -24,7 +24,7 @@ Pickup-Finder lets people post and join local pickup games. We use Firebase as t
 - **Firebase Authentication** handles accounts, passwords, and staying logged in.
 - **Cloud Firestore** stores profiles (`users`), games (`events`, including who has RSVPed), the feedback players leave each other after a game (`feedback` and `sportsmanship`), notification settings and the notifications we've sent (`notificationSettings` and `notifications`), friends and friend requests (`friendships`), and who's online (`presence`).
 - **Security rules** ([`firebase/firestore.rules`](firebase/firestore.rules)) decide who can read and change what. Anyone can call Firestore from their browser, so the rules are what actually protect the data.
-- **The notifier** ([`notifier/`](notifier/)) is the one server we run: a small Node.js program in a Docker container that watches Firestore and sends match alerts, game reminders, and feedback requests by email, text message, and desktop notification, so players get them even when the site is closed.
+- **Two small Node.js servers of our own.** The web server ([`index.js`](index.js), Express) serves the pages and the Google Maps key, and is what Render runs. The notifier ([`notifier/`](notifier/)) runs in a Docker container, watches Firestore, and sends match alerts, game reminders, and feedback requests by email, text message, and desktop notification, so players get them even when the site is closed.
 
 Every page loads the Firebase JavaScript SDK (version 10.12.2) from Google's CDN and gets `app`, `auth`, and `db` from [`firebase/firebase-config.js`](firebase/firebase-config.js). Pages that deal with games use the functions in [`firebase/events.js`](firebase/events.js), pages that deal with ratings use [`firebase/sportsmanship.js`](firebase/sportsmanship.js) and [`firebase/matchmaking.js`](firebase/matchmaking.js), notification settings use [`firebase/notifications.js`](firebase/notifications.js), and the friends list and who's online use [`firebase/friends.js`](firebase/friends.js) and [`firebase/presence.js`](firebase/presence.js), instead of calling Firestore themselves.
 
@@ -229,8 +229,8 @@ These are the requirements from [`requirement.txt`](../MilestoneSubmissions/requ
 | Database with user info | `users` collection | Built |
 | Passwords hashed before storage | Firebase Authentication hashes passwords (with scrypt) and never gives them back. We never store a password ourselves. | Built |
 | Sessions: login, logout, stay logged in | Firebase Authentication keeps the user signed in across page loads and refreshes their login token. `signOut` logs out. | Built |
-| A server connecting UI to Database | Firebase plays this role: the SDK talks to Firestore, and the security rules enforce what a server would. The notifier ([`notifier/`](notifier/)) is a Node.js server of our own that connects the database to email, text messages, and desktop notifications, but the pages still don't go through it. | Partly built ([Risk 1](#1-firebase-might-not-meet-the-server-and-docker-requirements)) |
-| Built and run in Docker containers | The notifier runs in a Docker container ([`notifier/docker-compose.yaml`](notifier/docker-compose.yaml)), and the tests run in containers ([`docker-compose.test.yaml`](docker-compose.test.yaml)). The pages aren't served from a container yet. | Partly built ([Risk 1](#1-firebase-might-not-meet-the-server-and-docker-requirements)) |
+| A server connecting UI to Database | Our Express server, [`index.js`](index.js), serves the pages and hands the browser the Google Maps key from the `MAPS_API_KEY` environment variable. Render runs it with `npm start`. The pages then talk to Firestore through the Firebase SDK, and the security rules check every read and write, as a server would. The notifier ([`notifier/`](notifier/)) is a second Node.js server: it reads Firestore with the Admin SDK and sends email, text messages, and desktop notifications. | Adapted for Firebase, as the TA approved ([Risk 1](#1-firebase-might-not-meet-the-server-and-docker-requirements)) |
+| Built and run in Docker containers | The notifier runs in a Docker container ([`notifier/Dockerfile`](notifier/Dockerfile) and [`notifier/docker-compose.yaml`](notifier/docker-compose.yaml)), and the Lab 10, database, and notifier test suites run in containers on the Firebase emulators ([`docker-compose.test.yaml`](docker-compose.test.yaml)). The web server (`index.js`) has no container, because Render runs Node apps directly. There's no database container either: the database is the hosted Firestore project. | Adapted for Firebase, as the TA approved ([Risk 1](#1-firebase-might-not-meet-the-server-and-docker-requirements)) |
 | Database with event info | `events` collection | Built |
 | Map integration | Each game stores `lat` and `lng`, and `listEvents` finds games inside the map's view or within a distance | Built |
 | Real-time updates | `watchEvents` and `watchEvent` update the page as soon as a game changes | Built |
@@ -327,7 +327,7 @@ If we build skill ratings later, the same "average close to mine" sort works for
 
 > **Note:** This section is our submission for extra credit.
 
-These are the risks we see for the database part of Pickup-Finder, first written on November 3, 2026, after the team chose Firebase, and updated on November 8, 2026, when sportsmanship ratings were added, and on November 10, 2026, when notifications were added. Severity is how much damage a risk would do if it happened:
+These are the risks we see for the database part of Pickup-Finder, first written on November 3, 2026, after the team chose Firebase, and updated on November 8, 2026, when sportsmanship ratings were added, on November 10, 2026, when notifications were added, and on November 29, 2026, with the TA's answer on the server and Docker requirements. Severity is how much damage a risk would do if it happened:
 
 - **High:** we could miss a course requirement, expose users' data, or block the rest of the team.
 - **Medium:** it costs days of rework or breaks a feature, but there's a workaround.
@@ -335,7 +335,7 @@ These are the risks we see for the database part of Pickup-Finder, first written
 
 | # | Risk | Severity | Status |
 | --- | --- | --- | --- |
-| 1 | [Firebase might not meet the server and Docker requirements](#1-firebase-might-not-meet-the-server-and-docker-requirements) | High | Partly handled |
+| 1 | [Firebase might not meet the server and Docker requirements](#1-firebase-might-not-meet-the-server-and-docker-requirements) | High | Handled |
 | 2 | [Users' data gets exposed or changed by the wrong person](#2-users-data-gets-exposed-or-changed-by-the-wrong-person) | High | Partly handled |
 | 3 | [The data model doesn't match the wireframe or the pages](#3-the-data-model-doesnt-match-the-wireframe-or-the-pages) | Medium | Open |
 | 4 | [Everyone shares one live database](#4-everyone-shares-one-live-database) | Medium | Partly handled |
@@ -349,16 +349,17 @@ These are the risks we see for the database part of Pickup-Finder, first written
 
 ### 1. Firebase might not meet the server and Docker requirements
 
-**Severity: High · Status: Partly handled**
+**Severity: High · Status: Handled**
 
 The course requirements include "a server connecting UI to Database" and "built and run in docker containers". With Firebase, the pages talk to Firestore directly. If the graders read these requirements literally, we could lose points late in the project, when it's hardest to add a server.
 
 Mitigation:
 
-- Since November 10, 2026, the notifier ([`notifier/`](notifier/)) is a Node.js server of ours that runs in a Docker container and connects the database to email, text messages, and desktop notifications. The tests also run in containers ([`docker-compose.test.yaml`](docker-compose.test.yaml)). That covers part of both requirements, but the pages still don't go through a server and aren't served from a container.
-- Ask the TA at the next weekly meeting whether Firebase plus the notifier counts as the server and database, and write the answer in the meeting minutes.
-- If it doesn't count, the smallest fix is a small Node/Express server in a Docker container that serves the pages in `ProjectSourceCode/`, plus a `docker-compose.yml` that starts it. The pages and Firestore code stay the same.
-- The Firebase emulators can also run in a container for local development, which would cover Docker for the database side.
+- We asked the TA, who said Firebase is fine as long as we adapt these requirements. The [requirements table](#how-firebase-covers-the-requirements) says how each one is adapted.
+- Since November 17, 2026, [`index.js`](index.js) is our web server: a small Express app that serves the pages and the Google Maps key, and what Render runs. The pages and the Firestore code didn't change.
+- Since November 10, 2026, the notifier ([`notifier/`](notifier/)) is a second Node.js server, in a Docker container, that connects the database to email, text messages, and desktop notifications.
+- The test suites run in containers on the Firebase emulators ([`docker-compose.test.yaml`](docker-compose.test.yaml)).
+- The web server runs on Render without a container. If a grader still wants it in Docker, a short Dockerfile and a `web` service in a `docker-compose.yaml` (Node, port 3000, `npm start`) would cover it without changing the pages.
 
 ### 2. Users' data gets exposed or changed by the wrong person
 
