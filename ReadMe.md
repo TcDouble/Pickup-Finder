@@ -24,7 +24,9 @@ The goal is to make it easier for users to connect with other players and organi
 
 ## Deployed Application
 
-Not deployed yet. The link will be added here once the app is deployed.
+The app is live on Render: **https://pickup-finder.onrender.com/**
+
+Render runs the web server in `ProjectSourceCode/index.js`. Open the link to sign in or create an account.
 
 ## Features
 
@@ -47,7 +49,6 @@ Not deployed yet. The link will be added here once the app is deployed.
 - My games panel (Joined, Hosting, and Past), and joining a game from its map pin.
 - Event editing.
 - Deploying the Firestore security rules, indexes, and Storage rules to the live Firebase project with `npm run deploy:rules` from `ProjectSourceCode/`. The Friends and Online now panels need the new `friendships` and `presence` rules and the `presence` index before they work on the live site.
-- Deploying the application on Render (Lab 12). The web server, `ProjectSourceCode/index.js`, is ready to run there.
 
 ## Technologies Used
 
