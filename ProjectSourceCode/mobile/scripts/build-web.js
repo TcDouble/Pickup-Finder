@@ -25,6 +25,7 @@ export const PAGE_DIRS = [
   "assets",
   "create-game",
   "edit-game",
+  "find-game",
   "firebase",
   "login-and-registration",
   "notifications",

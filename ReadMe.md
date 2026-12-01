@@ -32,6 +32,7 @@ Not deployed yet. The link will be added here once the app is deployed.
 - **User Profiles:** Store user information and preferences using Cloud Firestore, with optional profile picture uploads using Firebase Storage. The Profile panel on the home page shows your games played, games hosted, and sportsmanship score, and lets you edit your picture, name, city, sports and skill levels, and bio, get a password reset email, or delete your account.
 - **Google Maps Integration:** An interactive map on the home page shows upcoming games as pins, loaded live from Firestore. Clicking a pin shows the sport, place, time, and player count. "Start location tracking" shows your position on the map without saving it anywhere.
 - **Create Games:** Allow authenticated users to create sports events with information such as location, date, time, sport, skill level, and player limit, from the "+ Host a game" panel on the home page.
+- **Find me a game (AI assistant):** Type what you feel like playing in your own words, like "casual basketball near campus this weekend", and the assistant picks the best matching open games, each with a one-line reason and a Join button. It uses Claude, Anthropic's AI model, through our server. See [AI Feature: Find me a game](#ai-feature-find-me-a-game).
 - **Recommended Games and Matchmaking:** The Recommended panel ranks open games by how close their players' sportsmanship scores are to yours, with a Join button on each game.
 - **Sportsmanship Ratings:** After a game, the Rate players panel lets you rate each other player positive or negative, with an optional comment, within 14 days. Each player gets a public sportsmanship score from 0 to 100.
 - **Notifications:** The Notifications panel shows an in-app inbox and notification settings. A Node.js notifier server, run in Docker, sends match alerts for new games, a reminder an hour before each game, and a request to rate the players after it, by email, text message, or desktop notification, whichever the player turns on.
@@ -57,6 +58,7 @@ Not deployed yet. The link will be added here once the app is deployed.
 - Firebase Cloud Messaging (desktop notifications)
 - Google Maps JavaScript API
 - Node.js and Express, for the web server (`index.js`), the notifier server, and the tests
+- Anthropic Claude API (`@anthropic-ai/sdk`), for the Find me a game AI assistant
 - Nodemailer (email) and Twilio (text messages) in the notifier
 - Docker and Docker Compose
 - Mocha and Chai for automated testing
@@ -69,6 +71,7 @@ To run the app:
 - A modern web browser.
 - Node.js 20 or newer, to run the web server (`ProjectSourceCode/index.js`). Python 3 or any other static file server also works.
 - Your own Google Maps JavaScript API key (see `ProjectSourceCode/login-and-registration/MAPS_SETUP.md`).
+- An Anthropic API key, for the Find me a game AI assistant (from https://console.anthropic.com/settings/keys). Optional: without it, the assistant falls back to simple keyword matching.
 
 To run the tests or the notifier:
 
@@ -83,6 +86,8 @@ To run the tests or the notifier:
 - `ProjectSourceCode/login-and-registration/` — Login, registration, and home pages, with the map
 - `ProjectSourceCode/create-game/` — Game creation functionality
 - `ProjectSourceCode/recommended/`, `rate-players/`, `notifications/`, `social/` — Home page panels for recommended games, sportsmanship ratings, notifications, friends, and who's online
+- `ProjectSourceCode/find-game/` — The Find me a game panel (the page side of the AI assistant)
+- `ProjectSourceCode/ai/` — The server side of the AI assistant: the prompt and the call to Claude (never sent to browsers)
 - `ProjectSourceCode/assets/` — Global `style.css`, shared panel helpers, and images
 - `ProjectSourceCode/firebase/` — Firebase configuration and backend: events, sportsmanship, matchmaking, notifications, friends, who's online, security rules, and their tests
 - `ProjectSourceCode/notifier/` — Notifier server that sends email, text, and desktop notifications (Node.js, Docker)
@@ -90,19 +95,58 @@ To run the tests or the notifier:
 - `ProjectSourceCode/docker-compose.test.yaml` — Docker testing configuration
 - `ProjectSourceCode/README.md` — Database design, collections, and risks
 - `milestones/uat-plan.md` — User Acceptance Testing plan
-- `MilestoneSubmissions/` — Project proposal and release notes (`ReleaseNotes.md`)
+- `MilestoneSubmissions/` — Project proposal, release notes (`ReleaseNotes.md`), and the GenAI usage log (`genAI_usage_extra_credit.txt`)
 - `TeamMeetingLogs/MeetingMinutes.md` — Weekly meeting notes
 
 ## Running the Application Locally
 
 1. Clone the repository: `git clone https://github.com/TcDouble/Pickup-Finder.git`
-2. In `ProjectSourceCode/`, run `npm install`, then start the web server with your Google Maps API key: `PORT=5500 MAPS_API_KEY=<your key> npm start`. The server reads the key from `MAPS_API_KEY`, so it's never saved in the repository.
+2. In `ProjectSourceCode/`, run `npm install`, then start the web server with your Google Maps API key: `PORT=5500 MAPS_API_KEY=<your key> npm start`. The server reads the key from `MAPS_API_KEY`, so it's never saved in the repository. Instead of typing keys each time, you can copy `ProjectSourceCode/.env.example` to `ProjectSourceCode/.env` and fill in `MAPS_API_KEY` and `ANTHROPIC_API_KEY`; `npm start` reads that file, and Git ignores it.
 3. Or, without Node: in `ProjectSourceCode/login-and-registration/`, copy `maps-config.example.js` to `maps-config.local.js` and put your key in it (Git ignores this file, so never commit it), then run `python3 -m http.server 5500 --directory ProjectSourceCode` from the repository root.
 4. Open `http://localhost:5500/login-and-registration/registration.html` in your browser to create an account, or `http://localhost:5500/login-and-registration/login.html` to sign in.
 
 The application requires its Firebase configuration and the appropriate Google Maps API configuration. The Firebase configuration is already in `ProjectSourceCode/firebase/firebase-config.js` and points to the team's live Firebase project, so accounts and games you create locally are real data. Use port 5500, because the Maps key should be restricted to `http://localhost:5500/*`, and open the pages through the server rather than as files.
 
 The notifier is optional for running the app. To set it up, see `ProjectSourceCode/notifier/README.md`.
+
+## AI Feature: Find me a game
+
+This is our "Responsible GenAI Integration" feature. It recommends games based on what the player types.
+
+### How a player uses it
+
+1. Log in and click **Find me a game** at the top of the sidebar on the home page.
+2. Type what you want, for example "casual basketball near campus this weekend", or tap one of the example requests. Tick "Use my location to check distances" if distance matters.
+3. Click **Find games**. The panel shows up to 5 games, best match first. Each has a one-line reason from the AI (for example the day, place, and skill level that fit) and a Join button.
+
+### How it works
+
+- The page (`ProjectSourceCode/find-game/find-game.js`) loads the upcoming games that still have open spots (up to 50, the ones you haven't joined) and sends them, with your request, the current date and time, and the sports on your profile, to our server at `POST /api/find-game`.
+- The server (`ProjectSourceCode/ai/find-game.js`) asks Claude (model `claude-opus-5-5` by default) to pick the games that match, using a fixed set of instructions (the system prompt in that file). Claude answers in a fixed JSON shape (structured output): the game ids it picked, a reason for each, and a one-sentence note.
+- The server keeps only ids that were in the list it sent, so the AI can't invent a game, and the page shows those games with their reasons.
+
+### Responsible use
+
+- **The API key stays on the server.** It's read from `ANTHROPIC_API_KEY` and never sent to the browser or committed.
+- **Only what's needed is sent to the AI.** Each game is sent as its sport, title, description, time, place name and address, skill level, open spots, and (only if you tick the box) your distance to it. Player ids, names, emails, and map coordinates are not sent.
+- **Player-written text is treated as data.** The prompt tells Claude to ignore instructions inside game titles or descriptions, and the server checks every id it gets back.
+- **It's labeled as AI.** Results say they were picked by Claude and that AI can get things wrong, so players check the details before they go.
+- **It still works without AI.** If no key is set, the AI is busy, or it doesn't answer, the panel falls back to simple keyword matching (sport, time, and skill words) and says so.
+- **Cost is capped.** The server allows 10 searches a minute per visitor and 300 an hour in total.
+
+### Setup and demo
+
+1. In `ProjectSourceCode/`, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (and `MAPS_API_KEY` for the map). Optionally set `FIND_GAME_MODEL` to use another Claude model, such as `claude-haiku-5-5`.
+2. Run `npm install` and `PORT=5500 npm start`. The server prints which model the assistant uses, or a warning that it will use keyword matching because no key is set.
+3. Open `http://localhost:5500`, log in, and open **Find me a game**.
+4. On Render, add `ANTHROPIC_API_KEY` under the service's Environment settings.
+
+`npm run test:unit` includes `test/find-game.spec.js`, which tests the request checks, the prompt, reading Claude's answer, the route, and the keyword fallback with a stand-in for Claude, so it needs no key.
+
+### GenAI tools used
+
+- **In the app:** Claude, through the Anthropic API, picks the games and writes the reasons, as described above.
+- **To build it:** We used Claude (Anthropic) through Claude Code to plan and write this feature's code, tests, and documentation, and checked the result by running the tests and the app. The prompts and responses are in `MilestoneSubmissions/genAI_usage_extra_credit.txt`.
 
 ## Lab 10 — Automated Testing
 
