@@ -1,6 +1,9 @@
-// Small helpers shared by the Notifications, Recommended, and Rate players
-// panels on the home page. Nothing here talks to Firebase, so the formatting
-// and filtering are unit tested on their own (../test/panel-helpers.spec.js).
+// Small helpers shared by the Notifications, Recommended, Rate players,
+// Friends, and Online now panels on the home page. Nothing here talks to
+// Firebase, so the formatting and filtering are unit tested on their own
+// (../test/panel-helpers.spec.js).
+
+import { isOnline } from "../firebase/social-helpers.js";
 
 export const SPORT_NAMES = {
   basketball: "Basketball",
@@ -27,6 +30,12 @@ export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** Distances are stored in km; the pages show miles, rounded to 0.1. */
 export const milesToKm = (miles) => Math.round(miles * KM_PER_MILE * 10) / 10;
 export const kmToMiles = (km) => Math.round((km / KM_PER_MILE) * 10) / 10;
+
+/** The same, for the unit the player picked in Settings ("mi" or "km"). */
+export const toKm = (value, units = "mi") => (units === "km" ? value : milesToKm(value));
+export const fromKm = (km, units = "mi") => (units === "km" ? Math.round(km * 10) / 10 : kmToMiles(km));
+/** "2.1 mi" or "3.4 km". */
+export const formatDistance = (km, units = "mi") => `${fromKm(km, units)} ${units}`;
 
 /** "Sat, Nov 21, 6:00 PM" in the browser's time zone. */
 export function formatDayTime(date) {
@@ -123,6 +132,37 @@ export function notificationTarget(item) {
   return null;
 }
 
+/**
+ * How recently a player was on, for the friends list: "Online now", "Active
+ * 5m ago", "Active 3h ago", "Active Nov 3". Empty for players who hid
+ * themselves or never opened the app. `presence` is { state, lastSeen }.
+ */
+export function activityText(presence, now = new Date()) {
+  if (!presence || presence.state === "hidden" || !(presence.lastSeen instanceof Date)) return "";
+  if (isOnline(presence, now)) return "Online now";
+  const ago = timeAgo(presence.lastSeen, now);
+  if (ago === "now") return "Active just now";
+  return /^\d/.test(ago) ? `Active ${ago} ago` : `Active ${ago}`;
+}
+
+/** "Boulder · Soccer, Tennis": a player's city and sports, for player lists. */
+export function playerDetails({ city = "", sports = [] } = {}) {
+  const sportList = (sports ?? []).map(sportName).join(", ");
+  return [city, sportList].filter(Boolean).join(" · ");
+}
+
+/**
+ * Who's going, for a friends' game: "Riley is going", "Riley and Sam are
+ * going", "Riley, Sam, and 2 more are going".
+ */
+export function friendsGoingText(names) {
+  const list = names.filter(Boolean);
+  if (list.length === 0) return "";
+  if (list.length === 1) return `${list[0]} is going`;
+  if (list.length === 2) return `${list[0]} and ${list[1]} are going`;
+  return `${list[0]}, ${list[1]}, and ${list.length - 2} more are going`;
+}
+
 // ---------------------------------------------------------------------------
 // DOM helpers (browser only)
 // ---------------------------------------------------------------------------
@@ -143,6 +183,13 @@ export function el(tag, attrs = {}, ...children) {
   }
   node.append(...children.flat().filter((child) => child != null && child !== false && child !== ""));
   return node;
+}
+
+/** Relabel a "Within N" distance dropdown for the player's unit. Values stay N. */
+export function relabelDistances(select, units = "mi") {
+  for (const option of select.options) {
+    if (option.value) option.textContent = `Within ${option.value} ${units}`;
+  }
 }
 
 /** The black month-and-day box from the game cards. */

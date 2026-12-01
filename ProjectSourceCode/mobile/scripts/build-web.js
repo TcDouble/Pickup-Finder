@@ -19,15 +19,18 @@ const MOBILE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const SITE_DIR = path.resolve(MOBILE_DIR, "..");
 const OUT_DIR = path.join(MOBILE_DIR, "www");
 
-// The same folders ProjectSourceCode/index.js serves to browsers.
+// The same folders ProjectSourceCode/index.js serves to browsers
+// (test/build-web.test.js checks that the two lists match).
 export const PAGE_DIRS = [
   "assets",
   "create-game",
+  "edit-game",
   "firebase",
   "login-and-registration",
   "notifications",
   "rate-players",
   "recommended",
+  "social",
 ];
 
 // The page the app opens on. Like the website's "/", it sends signed-out users to login.

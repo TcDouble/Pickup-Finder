@@ -165,7 +165,8 @@ export function filteredCountText(shown, total) {
  * Wire up the filter controls in the sidebar of home.html.
  *
  * @param {(filters: object) => void} [onChange]  called after every change
- * @returns {{ filterEvents: (events: object[]) => object[], getFilters: () => object, clearFilters: () => void }}
+ * @returns {{ filterEvents: (events: object[]) => object[], getFilters: () => object,
+ *   setActivities: (sports: string[]) => void, clearFilters: () => void }}
  */
 export function setupEventFilters(onChange = () => {}) {
   // Get references to the existing filter controls.
@@ -214,6 +215,15 @@ export function setupEventFilters(onChange = () => {}) {
     onChange(filters);
   }
 
+  // Pick exactly these sports, e.g. the start sports from Settings.
+  function setActivities(sports = []) {
+    activityChips.forEach((chip) => {
+      const sport = chip.dataset.sport || chip.textContent.trim().toLowerCase();
+      chip.setAttribute("aria-pressed", String(sports.includes(sport)));
+    });
+    notifyChange();
+  }
+
   // Put every filter back to "everything".
   function clearFilters() {
     locationInput.value = "";
@@ -254,6 +264,7 @@ export function setupEventFilters(onChange = () => {}) {
   return {
     filterEvents: (events) => filterEvents(events, getFilters()),
     getFilters,
+    setActivities,
     clearFilters,
   };
 }

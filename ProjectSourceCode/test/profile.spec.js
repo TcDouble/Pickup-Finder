@@ -45,6 +45,7 @@ describe("profile.js (Profile panel on the Firebase emulators)", () => {
     for (const uid of createdUids.splice(0)) {
       await deleteDocById(testEnv, "users", uid);
       await deleteDocById(testEnv, "notificationSettings", uid);
+      await deleteDocById(testEnv, "settings", uid);
       await deleteAuthUser(uid).catch(() => {});
     }
     for (const id of createdGames.splice(0)) await deleteDocById(testEnv, "events", id);
@@ -236,6 +237,7 @@ describe("profile.js (Profile panel on the Firebase emulators)", () => {
     it("with the right password, deletes the account and cleans up the player's games", async () => {
       const { uid, email } = await signUp("delete", { photo: new Blob([PNG], { type: "image/png" }) });
       await writeDoc(`notificationSettings/${uid}`, { phone: "" });
+      await writeDoc(`settings/${uid}`, { units: "km" });
       const hosted = await seedGame({ hostId: uid, hostName: "Riley", participantIds: [uid, "friend"] });
       const joined = await seedGame({ participantIds: ["someone-else", uid] });
       const past = await seedGame({ participantIds: ["someone-else", uid], startTime: hoursFromNow(-30), endTime: hoursFromNow(-28) });
@@ -245,6 +247,7 @@ describe("profile.js (Profile panel on the Firebase emulators)", () => {
       // Profile, settings, picture and login are gone, and nobody is signed in
       expect(await readDoc(`users/${uid}`)).to.equal(null);
       expect(await readDoc(`notificationSettings/${uid}`)).to.equal(null);
+      expect(await readDoc(`settings/${uid}`)).to.equal(null);
       expect(await storedFile(testEnv, `profilePictures/${uid}/avatar`)).to.equal(null);
       expect(await findAuthUsers(email)).to.have.lengthOf(0);
       expect(site.auth.currentUser).to.equal(null);
@@ -258,6 +261,42 @@ describe("profile.js (Profile panel on the Firebase emulators)", () => {
       const again = await registerUser(site, { displayName: "Riley", email, password: PASSWORD, confirm: PASSWORD });
       createdUids.push(again.uid);
       expect(again.uid).to.not.equal(uid);
+    });
+
+    it("removes the player's friends, friend requests and online status", async () => {
+      const { uid } = await signUp("friends");
+      const pair = (a, b) => (a < b ? [a, b] : [b, a]);
+      const friendship = (other, extra) => {
+        const userIds = pair(uid, other);
+        return writeDoc(`friendships/${userIds.join("_")}`, {
+          userIds,
+          requesterId: other,
+          addresseeId: uid,
+          createdAt: new Date(),
+          ...extra,
+        });
+      };
+      await friendship("friend-a", { status: "accepted", acceptedAt: new Date() });
+      await friendship("friend-b", { status: "pending" });
+      const others = pair("friend-a", "friend-b");
+      await writeDoc(`friendships/${others.join("_")}`, {
+        userIds: others,
+        requesterId: others[0],
+        addresseeId: others[1],
+        status: "accepted",
+        createdAt: new Date(),
+        acceptedAt: new Date(),
+      });
+      await writeDoc(`presence/${uid}`, { state: "online", lastSeen: new Date() });
+
+      await deleteAccount(site, PASSWORD);
+
+      expect(await readDoc(`friendships/${pair(uid, "friend-a").join("_")}`)).to.equal(null);
+      expect(await readDoc(`friendships/${pair(uid, "friend-b").join("_")}`)).to.equal(null);
+      expect(await readDoc(`presence/${uid}`)).to.equal(null);
+      // Other players' friendships stay
+      expect(await readDoc(`friendships/${others.join("_")}`)).to.not.equal(null);
+      await deleteDocById(testEnv, "friendships", others.join("_"));
     });
 
     it("signs out the deleted user so they can't log back in", async () => {

@@ -9,21 +9,24 @@
 
 import { auth, db } from "../firebase/firebase-config.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { SPORTS, friendlyEventError, getEvent, rsvpToEvent } from "../firebase/events.js";
+import { SPORTS, friendlyEventError, getEvent } from "../firebase/events.js";
 import { recommendGames } from "../firebase/matchmaking.js";
 import { getSportsmanship } from "../firebase/sportsmanship.js";
 import {
   dateBox,
   el,
   formatDayTime,
+  formatDistance,
   gameName,
-  kmToMiles,
   matchNote,
-  milesToKm,
   onPanelOpen,
   plural,
+  relabelDistances,
   scoreSummary,
+  toKm,
 } from "../assets/panel-helpers.js";
+import { loadMySettings } from "../assets/my-settings.js";
+import { joinButton } from "../assets/join-button.js";
 
 const MAX_GAMES = 50; // games to look through, as in listEvents
 
@@ -37,6 +40,7 @@ const list = document.getElementById("rec-list");
 
 let mySports = []; // from the player's profile, for "Sports I play"
 let myLocation = null; // { lat, lng }, asked for only when a distance is picked
+let units = "mi"; // "mi" or "km", from Settings
 let focusGameId = null; // the game from a match alert, shown first
 let loadId = 0;
 
@@ -95,7 +99,7 @@ function currentFilters() {
   if (sportSelect.value === "mine") filters.sportId = mySports;
   else if (sportSelect.value) filters.sportId = sportSelect.value;
   if (distanceSelect.value && myLocation) {
-    filters.near = { ...myLocation, radiusKm: milesToKm(Number(distanceSelect.value)) };
+    filters.near = { ...myLocation, radiusKm: toKm(Number(distanceSelect.value), units) };
   }
   return filters;
 }
@@ -105,6 +109,8 @@ async function refresh(note = "") {
   const user = auth.currentUser;
   if (!user) return;
   const id = ++loadId;
+  units = (await loadMySettings()).units;
+  relabelDistances(distanceSelect, units);
   showMessage(note);
   list.replaceChildren(el("p", { class: "muted" }, "Finding games for you…"));
 
@@ -150,7 +156,7 @@ async function refresh(note = "") {
 function detailsLine(game) {
   return [
     `${plural(game.spotsLeft, "spot")} left`,
-    game.distanceKm != null ? `${kmToMiles(game.distanceKm)} mi away` : null,
+    game.distanceKm != null ? `${formatDistance(game.distanceKm, units)} away` : null,
     game.skillLevel === "competitive" ? "Competitive" : "Casual",
   ]
     .filter(Boolean)
@@ -171,49 +177,11 @@ function gameCard(game, score) {
       details,
       game.averageScore != null ? el("span", { class: "match-note" }, matchNote(game.averageScore, score)) : null,
     ),
-    joinButton(game, (joined) => {
-      details.textContent = detailsLine({ ...joined, distanceKm: game.distanceKm });
+    joinButton(game, {
+      onJoined: (joined) => {
+        details.textContent = detailsLine({ ...joined, distanceKm: game.distanceKm });
+      },
+      showMessage,
     }),
   );
-}
-
-function stateTag(text) {
-  return el("span", { class: "card-state" }, text);
-}
-
-// onJoined(game) gets the game as it is after joining, to update the card.
-function joinButton(game, onJoined) {
-  if (game.status === "cancelled") return stateTag("Cancelled");
-  if (game.startTime <= new Date()) return stateTag("Started");
-  if (game.isGoing) return stateTag("Joined");
-  if (game.isFull) return stateTag("Full");
-
-  const button = el(
-    "button",
-    {
-      type: "button",
-      class: "btn primary",
-      "aria-label": `Join ${gameName(game)}, ${formatDayTime(game.startTime)}`,
-    },
-    "Join",
-  );
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    button.textContent = "Joining…";
-    showMessage("");
-    try {
-      onJoined(await rsvpToEvent(game.id));
-      button.replaceWith(stateTag("Joined"));
-      showMessage(
-        `You're in: ${gameName(game)} at ${game.location?.name ?? "the game"}, ${formatDayTime(game.startTime)}.`,
-        true,
-      );
-    } catch (err) {
-      console.error(`Cannot join game ${game.id}:`, err);
-      button.disabled = false;
-      button.textContent = "Join";
-      showMessage(friendlyEventError(err));
-    }
-  });
-  return button;
 }

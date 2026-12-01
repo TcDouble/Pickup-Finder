@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- PickupFinder logo: a "P" whose loop is a basketball and whose stem ends
+       in a map-pin point, in CU gold and black. Used for the sidebar logo on
+       the home page and as every page's browser tab icon. -->
+  <rect width="32" height="32" rx="8" fill="#CFB87C"/>
+  <circle cx="17" cy="13" r="7.6" fill="#000000"/>
+  <clipPath id="ball"><circle cx="17" cy="13" r="7.6"/></clipPath>
+  <g clip-path="url(#ball)" fill="none" stroke="#CFB87C" stroke-width="1.15">
+    <path d="M9.4 13H24.6M17 5.4V20.6"/>
+    <circle cx="5.22" cy="13" r="7.98"/>
+    <circle cx="28.78" cy="13" r="7.98"/>
+  </g>
+  <path fill="#000000" d="M7.5 7.4a2 2 0 0 1 2-2h2.5v17.1l-2.25 5.5-2.25-5.5z"/>
+</svg>

@@ -7,7 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="../assets/theme.js"></script>
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
 </head>
 <body class="centered">
   <main class="card wide">
@@ -92,6 +94,8 @@
       <p id="message" class="message" role="alert" aria-live="polite"></p>
       <button type="submit" id="submit-btn" class="btn primary big">Save changes</button>
       <button type="button" id="cancel-btn" class="btn big">Cancel Game</button>
+      <!-- The iOS app has no Back button, so this is the only way back there. -->
+      <p class="alt"><a href="../login-and-registration/home.html?panel=games">Back to My games</a></p>
     </form>
   </main>
 <script type="module" src="./edit-game.js"></script>
