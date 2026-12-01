@@ -11,8 +11,8 @@ import { DEFAULT_SETTINGS } from "./validateSettings.js";
 import { getShowOnline, setShowOnline } from "../firebase/presence.js";
 import { loadMySettings, settingsChanged } from "../assets/my-settings.js";
 import { geocode } from "../assets/geocode.js";
-import { setupEventFilters } from "./filters.js";
-import { gameCountText, gameDetails, groupIntoPins, pinLook, pinTitle, pinRsvpState } from "./map-pins.js";
+import { activeFilterCount, filteredCountText, setupEventFilters } from "./filters.js";
+import { gameCountText, gameDetails, groupIntoPins, pinLook, pinPosition, pinTitle, pinRsvpState } from "./map-pins.js";
 import { el } from "../assets/panel-helpers.js";
 
 const $ = (id) => document.getElementById(id);
@@ -370,11 +370,9 @@ function applyAppearance({ theme, large }) {
 }
 
 // Start the sidebar's sport chips on the sports picked in Settings (none = all).
+// The pins follow, since the chips filter the map.
 function applyStartSports(sports) {
-  document.querySelectorAll(".filters .chip").forEach((chip) => {
-    const sport = chip.textContent.trim().toLowerCase();
-    chip.setAttribute("aria-pressed", String(sports.includes(sport)));
-  });
+  filters.setActivities(sports);
 }
 
 function showHomeArea(area) {
@@ -601,14 +599,12 @@ $("open-notification-settings").addEventListener("click", () => {
   document.querySelector('#panel-notifications .tabs button[data-view="settings"]')?.click();
 });
 
-// --- Wireframe behavior only: these change what's shown, nothing else. ---
-
-// Initialize the filter controls.
-const filters = setupEventFilters();
 const BOULDER = { lat: 40.0076, lng: -105.2659 };
 
 let map;
 let infoWindow;
+// The latest games from watchEvents, before the sidebar filters.
+let loadedEvents = null;
 // Game pins by pin.key from map-pins.js: { marker, pin, look }. Live updates
 // change these in place, so an open popup stays open with the new numbers.
 const pinMarkers = new Map();
@@ -622,6 +618,10 @@ let mapInitPromise;
 let unsubscribeEvents;
 
 const trackButton = document.getElementById("track-location");
+
+// The sidebar filters (filters.js). They narrow down the games already loaded,
+// so a change redraws the pins right away without asking Firestore again.
+const filters = setupEventFilters(() => showGames());
 
 // Load Google Maps.
 async function loadGoogleMaps() {
@@ -721,12 +721,9 @@ async function setupPickupMap() {
   unsubscribeEvents = watchEvents(
     {},
     (events) => {
-      try {
-        displayEvents(events);
-      } catch (err) {
-        console.error("Cannot show games on the map:", err);
-        document.querySelector(".game-count").textContent = "Unable to show games";
-      }
+      loadedEvents = events;
+      warnAboutUnmappable(events);
+      showGames();
     },
     (error) => {
       console.error("Cannot load events:", error);
@@ -746,17 +743,36 @@ async function setupPickupMap() {
   trackButton.disabled = false;
 }
 
-// Show the games from Firestore as pins: one pin per spot (see map-pins.js),
-// updated in place on every live change. Games without a valid saved
-// location are left off the map, and one pin failing doesn't stop the rest.
-function displayEvents(events) {
-  const { pins, skipped } = groupIntoPins(events);
+// Draw the loaded games, once the map and the first games are both here.
+// Runs on every live change and every filter change.
+function showGames() {
+  if (!map || !loadedEvents) return;
+  try {
+    displayEvents(loadedEvents);
+  } catch (err) {
+    console.error("Cannot show games on the map:", err);
+    document.querySelector(".game-count").textContent = "Unable to show games";
+  }
+}
+
+// Games without a valid saved location can't go on the map.
+function warnAboutUnmappable(events) {
+  const skipped = events.filter((event) => !pinPosition(event));
   if (skipped.length > 0) {
     console.warn(
       "Games left off the map (no valid saved location):",
       skipped.map((event) => event?.id),
     );
   }
+}
+
+// Show the games from Firestore that match the sidebar filters as pins: one
+// pin per spot (see map-pins.js), updated in place on every live change.
+// Games without a valid saved location are left off the map, and one pin
+// failing doesn't stop the rest.
+function displayEvents(events) {
+  const onMap = events.filter((event) => pinPosition(event));
+  const { pins } = groupIntoPins(filters.filterEvents(onMap));
 
   const shown = new Set();
   for (const pin of pins) {
@@ -768,7 +784,8 @@ function displayEvents(events) {
     }
   }
 
-  // Remove the pins for games that are gone (started, cancelled, moved).
+  // Remove the pins for games that are gone (started, cancelled, moved) or
+  // that the filters now hide.
   for (const [key, entry] of pinMarkers) {
     if (shown.has(key)) continue;
     entry.marker.map = null;
@@ -788,7 +805,10 @@ function displayEvents(events) {
 
   let gameCount = 0;
   for (const entry of pinMarkers.values()) gameCount += entry.pin.events.length;
-  document.querySelector(".game-count").textContent = gameCountText(gameCount);
+  const filtering = activeFilterCount(filters.getFilters()) > 0;
+  document.querySelector(".game-count").textContent = filtering
+    ? filteredCountText(gameCount, onMap.length)
+    : gameCountText(gameCount);
 }
 
 // Add a pin, or update the one already at that spot.

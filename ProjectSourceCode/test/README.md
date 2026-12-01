@@ -24,6 +24,7 @@ requirement maps onto our app.
 | Security rules for profile pictures | Every rule in `firebase/storage.rules`, tried as the owner, another user, and a signed-out visitor | `storage-rules.spec.js` |
 | Extra credit: positive and negative test for another feature | `createEvent()` (hosting a game): valid game, invalid player limit, signed-out visitor | `events.spec.js` |
 | `GET /welcome` test | `GET /welcome` on `index.js`, the small web server that serves the pages on Render, plus its other routes and the Maps key | `server.spec.js` |
+| Sidebar filters (not in the lab) | `filters.js` on its own: which games match each filter (sport, level, time, place), and that the page starts with every game showing | `filters.spec.js` |
 
 ## Registration contract
 
