@@ -122,7 +122,7 @@ This is our "Responsible GenAI Integration" feature. It recommends games based o
 ### How it works
 
 - The page (`ProjectSourceCode/find-game/find-game.js`) loads the upcoming games that still have open spots (up to 50, the ones you haven't joined) and sends them, with your request, the current date and time, and the sports on your profile, to our server at `POST /api/find-game`.
-- The server (`ProjectSourceCode/ai/find-game.js`) asks Claude (model `claude-opus-5-5` by default) to pick the games that match, using a fixed set of instructions (the system prompt in that file). Claude answers in a fixed JSON shape (structured output): the game ids it picked, a reason for each, and a one-sentence note.
+- The server (`ProjectSourceCode/ai/find-game.js`) asks Claude (model `claude-sonnet-5-5` by default) to pick the games that match, using a fixed set of instructions (the system prompt in that file). Claude answers in a fixed JSON shape (structured output): the game ids it picked, a reason for each, and a one-sentence note.
 - The server keeps only ids that were in the list it sent, so the AI can't invent a game, and the page shows those games with their reasons.
 
 ### Responsible use
@@ -136,7 +136,7 @@ This is our "Responsible GenAI Integration" feature. It recommends games based o
 
 ### Setup and demo
 
-1. In `ProjectSourceCode/`, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (and `MAPS_API_KEY` for the map). Optionally set `FIND_GAME_MODEL` to use another Claude model, such as `claude-haiku-5-5`.
+1. In `ProjectSourceCode/`, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (and `MAPS_API_KEY` for the map). Optionally set `FIND_GAME_MODEL` to use another Claude model, such as `claude-opus-5-5`.
 2. Run `npm install` and `PORT=5500 npm start`. The server prints which model the assistant uses, or a warning that it will use keyword matching because no key is set.
 3. Open `http://localhost:5500`, log in, and open **Find me a game**.
 4. On Render, add `ANTHROPIC_API_KEY` under the service's Environment settings.

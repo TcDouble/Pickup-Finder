@@ -13,7 +13,8 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+// Sonnet 5.5 picked the same games as Opus 5.5 in our tests, faster and at half the cost.
+export const DEFAULT_MODEL = "claude-sonnet-5-5";
 export const MAX_QUERY = 200; // characters the player can type
 export const MAX_GAMES = 60; // games sent with one request
 export const MAX_PICKS = 5; // games the assistant returns

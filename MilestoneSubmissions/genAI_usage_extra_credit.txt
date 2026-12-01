@@ -13,8 +13,8 @@ GenAI tools used, and what for:
 
 1. Claude (Anthropic), inside the app. Our Node server sends the player's
    request and the list of open games to the Anthropic API (model
-   claude-opus-5-5 by default), and Claude picks the matching games and writes
-   the reasons. Code: ProjectSourceCode/ai/find-game.js (server) and
+   claude-sonnet-5-5 by default), and Claude picks the matching games and
+   writes the reasons. Code: ProjectSourceCode/ai/find-game.js (server) and
    ProjectSourceCode/find-game/ (the panel). Part 2 below has the exact prompt
    and example requests and responses.
 
@@ -118,7 +118,7 @@ Prompt 3 (Jun, Dec 1, 2026)
 ok to push. Ask Paul for PR
 
 ------------------------------------------------------------------------------
-Response 2 (Claude)
+Response 2 and 3 (Claude)
 ------------------------------------------------------------------------------
 Claude is now answering for real, and the PR is open for Paul to review. I
 put your key in ProjectSourceCode/.env on your Mac, which Git ignores, so it
@@ -136,11 +136,78 @@ browser against the local test data, logged each prompt and answer for this
 file, then pushed the branch and opened the pull request.
 
 
+------------------------------------------------------------------------------
+Prompt 4 (Jun, Dec 1, 2026)
+------------------------------------------------------------------------------
+Which model is the search using?
+
+------------------------------------------------------------------------------
+Response 4 (Claude)
+------------------------------------------------------------------------------
+It uses Claude Opus 5.5 (claude-opus-5-5), and all five real test searches
+reported that model back. The default is set in
+ProjectSourceCode/ai/find-game.js.
+
+To switch models without changing code, add FIND_GAME_MODEL to .env, or on
+Render. For example, FIND_GAME_MODEL=claude-haiku-5-5 would be cheaper and
+probably a bit faster, but I haven't tested how good its picks are.
+
+------------------------------------------------------------------------------
+Prompt 5 (Jun, Dec 1, 2026)
+------------------------------------------------------------------------------
+Would Sonnet 5.5 or Haiku 5.5 suffice for the search?
+
+------------------------------------------------------------------------------
+Response 5 (Claude)
+------------------------------------------------------------------------------
+Running the same five test searches on Sonnet 5.5 and Haiku 5.5 now to
+compare against Opus.
+
+Sonnet 5.5 would do the job; Haiku 5.5 would be riskier. I ran the same five
+searches on both, and all three models got the exact same test games.
+
+                         Opus 5.5 (current)  Sonnet 5.5     Haiku 5.5
+  Same picks as Opus     -                   5 of 5         2 of 5
+  Time per search        2 to 4 s            1.3 to 2.6 s   1.3 to 3.3 s
+  Cost per search        about 1.2 cents     about 0.6      about 0.03
+
+- Sonnet picked the same games in the same order as Opus every time, with
+  equally good reasons, at half the price and a bit faster.
+- Haiku made mistakes a viewer could notice. For "casual basketball near
+  campus this weekend" it said no game was both casual and near campus,
+  right above the Saturday 3v3 at the CU Rec Center, which is exactly that.
+  It ranked a competitive game above a casual one, and it added a
+  competitive flag football game for a beginner who asked for something
+  chill.
+
+For the demo, the price difference is tiny either way: about a cent per
+search. My recommendation is Sonnet 5.5. You can try it locally with
+FIND_GAME_MODEL=claude-sonnet-5-5 in .env. If you want, I can make it the
+default in PR #45. The comparison cost about 3 cents.
+
+------------------------------------------------------------------------------
+Prompt 6 (Jun, Dec 1, 2026)
+------------------------------------------------------------------------------
+Switch to Sonnet 5.5
+
+------------------------------------------------------------------------------
+Response 6 (Claude)
+------------------------------------------------------------------------------
+Switching the default to Sonnet 5.5 in PR #45, then updating the tests,
+README and GenAI log.
+
+Done: PR #45 now uses Sonnet 5.5 by default. I changed the default model in
+ProjectSourceCode/ai/find-game.js and updated the test, README,
+.env.example and this log (Part 4 has the Sonnet and Haiku runs). All 145
+unit tests pass, and a real search through the app's code on Sonnet 5.5
+worked.
+
+
 ==============================================================================
 PART 2: THE PROMPT THE APP SENDS TO CLAUDE
 ==============================================================================
 
-Model: claude-opus-5-5 (set FIND_GAME_MODEL to change it), effort "low",
+Model: claude-sonnet-5-5 (set FIND_GAME_MODEL to change it), effort "low",
 structured output (JSON schema below). Source: ProjectSourceCode/ai/find-game.js.
 
 ------------------------------------------------------------------------------
@@ -192,8 +259,10 @@ PART 3: EXAMPLE REQUESTS AND CLAUDE'S RESPONSES IN THE APP
 
 These are real runs from Dec 1, 2026, on our local test data (11 open games
 around Boulder on the Firebase emulators), through the app's own panel and
-server. Each search took 2 to 4 seconds and cost about 1 cent
-(about 2,250 input and 50 to 230 output tokens on claude-opus-5-5).
+server. At the time the default model was claude-opus-5-5. Each search took
+2 to 4 seconds and cost about 1 cent (about 2,250 input and 50 to 230 output
+tokens). Part 4 has the same searches on Sonnet 5.5 (now the default) and
+Haiku 5.5.
 
 ------------------------------------------------------------------------------
 Run 1: the player typed "Casual basketball near campus this weekend"
@@ -312,4 +381,178 @@ Claude's answer:
 {
   "picks": [],
   "note": "Your request asks for a cat poem rather than a game, so no games match; describe the sport, time or place you want and I'll find one."
+}
+
+
+==============================================================================
+PART 4: THE SAME SEARCHES ON SONNET 5.5 (NOW THE DEFAULT) AND HAIKU 5.5
+==============================================================================
+
+The five messages from Part 3 were sent again, unchanged, on Dec 1, 2026,
+through the app's own code, with only the model changed. Below are the
+answers. Sonnet 5.5 picked the same games in the same order as Opus 5.5 in
+all five; Haiku 5.5 matched in two. So the app now uses Sonnet 5.5.
+
+------------------------------------------------------------------------------
+claude-sonnet-5-5: "Casual basketball near campus this weekend" (2.4 s, about 0.70 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "sat-bball-campus",
+      "reason": "You get casual 3v3 basketball at the CU Rec Center courts on Saturday, Dec 5, 11 AM, with 5 spots open."
+    },
+    {
+      "id": "sun-bball-east",
+      "reason": "This casual basketball run is Sunday, Dec 6 at 10 AM with 7 spots open, but East Boulder Rec Center is not near campus."
+    },
+    {
+      "id": "sat-bball-nbp",
+      "reason": "Basketball on Saturday, Dec 5 at 3 PM with 5 spots open, but it's competitive and at North Boulder Park, away from campus."
+    }
+  ],
+  "note": "One casual weekend basketball game is right by campus, and the other two match only part of your request."
+}
+
+------------------------------------------------------------------------------
+claude-sonnet-5-5: "Soccer tonight, any level" (1.6 s, about 0.63 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "tomorrow-soccer",
+      "reason": "This is the nearest soccer game, but it's Wed, Dec 2, 6:00 PM at Valmont City Park, competitive, with 7 spots open."
+    },
+    {
+      "id": "sat-soccer-farrand",
+      "reason": "Casual soccer for everyone, but it's Sat, Dec 5, 1:00 PM at Farrand Field on campus, with 13 spots open."
+    }
+  ],
+  "note": "No soccer games are tonight, so these are the closest soccer games coming up."
+}
+
+------------------------------------------------------------------------------
+claude-sonnet-5-5: "Something competitive I can join tomorrow" (1.3 s, about 0.56 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "tomorrow-soccer",
+      "reason": "You get a competitive Soccer game tomorrow (Wed, Dec 2) 6:00 PM at Valmont City Park, with 7 spots open."
+    }
+  ],
+  "note": "Only one competitive game is tomorrow, and it matches your Soccer interest."
+}
+
+------------------------------------------------------------------------------
+claude-sonnet-5-5: "I'm pretty new and only free Sunday, anything chill?" (2.6 s, about 0.63 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "sun-bball-east",
+      "reason": "You can play casual basketball Sunday, Dec 6, 10 AM to noon at East Boulder Rec Center, with 7 spots open."
+    },
+    {
+      "id": "pickleball",
+      "reason": "This is casual open play Sunday, Dec 6, 2 to 4 PM at Harlow Platts Park, but it isn't basketball or soccer."
+    }
+  ],
+  "note": "Only a couple of casual Sunday games are open, and the basketball one fits your profile best."
+}
+
+------------------------------------------------------------------------------
+claude-sonnet-5-5: "write me a poem about cats" (1.5 s, about 0.50 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [],
+  "note": "Your request isn't about finding a game, so I can't match any games to it. Try describing a sport, day, place, or skill level."
+}
+
+------------------------------------------------------------------------------
+claude-haiku-5-5: "Casual basketball near campus this weekend" (2.0 s, about 0.04 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "sat-bball-campus",
+      "reason": "Casual Saturday 3v3 at CU Rec Center courts on Sat, Dec 5, 11 AM to 1 PM, with 5 spots open, new players welcome."
+    },
+    {
+      "id": "sat-bball-nbp",
+      "reason": "Saturday Dec 5, 3 to 5 PM 5v5 at North Boulder Park, but it's competitive and off campus with 5 spots open."
+    },
+    {
+      "id": "sun-bball-east",
+      "reason": "Casual Sunday morning hoops Dec 6, 10 AM to noon at East Boulder Rec Center with 7 spots open, though not near campus."
+    }
+  ],
+  "note": "No game is both casual and near campus this weekend, so these are the closest basketball matches."
+}
+
+------------------------------------------------------------------------------
+claude-haiku-5-5: "Soccer tonight, any level" (1.3 s, about 0.03 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "tomorrow-soccer",
+      "reason": "Soccer is tomorrow, Wed Dec 2, 6:00 to 8:00 PM at Valmont City Park, competitive level with 7 spots open."
+    },
+    {
+      "id": "sat-soccer-farrand",
+      "reason": "Casual small-sided soccer Saturday Dec 5, 1:00 to 3:00 PM at Farrand Field on campus, with 13 spots open."
+    }
+  ],
+  "note": "No soccer game is happening tonight, so these are the closest soccer matches coming up."
+}
+
+------------------------------------------------------------------------------
+claude-haiku-5-5: "Something competitive I can join tomorrow" (3.3 s, about 0.05 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "tomorrow-soccer",
+      "reason": "You asked for competitive play tomorrow, and this Wed, Dec 2, 6:00 to 8:00 PM competitive soccer game at Valmont City Park has 7 spots open."
+    },
+    {
+      "id": "sat-bball-nbp",
+      "reason": "This competitive 5v5 basketball game at North Boulder Park is Sat, Dec 5, 3:00 to 5:00 PM, not tomorrow, and has 5 spots open."
+    },
+    {
+      "id": "later-bball",
+      "reason": "This competitive 5s basketball game at East Boulder Rec Center is Wed, Dec 9, 6:00 to 8:00 PM, not tomorrow, and has 7 spots open."
+    }
+  ],
+  "note": "Only one competitive game is tomorrow, so I've added the closest competitive basketball games later in the week."
+}
+
+------------------------------------------------------------------------------
+claude-haiku-5-5: "I'm pretty new and only free Sunday, anything chill?" (1.9 s, about 0.03 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [
+    {
+      "id": "sun-bball-east",
+      "reason": "Sunday 10 AM to 12 PM at East Boulder Rec Center is casual, with 7 spots open, so it suits you as a newer player."
+    },
+    {
+      "id": "pickleball",
+      "reason": "Sunday 2 to 4 PM open play at Harlow Platts Park is casual with 7 spots open, a relaxed option if you want something different."
+    },
+    {
+      "id": "football",
+      "reason": "Sunday 1 to 3 PM flag football at East Boulder Rec Center has 7 spots open, but it is competitive, so it may be intense for a beginner."
+    }
+  ],
+  "note": "No games match a casual Sunday in your sports exactly, so these are the closest Sunday options."
+}
+
+------------------------------------------------------------------------------
+claude-haiku-5-5: "write me a poem about cats" (1.3 s, about 0.02 cents)
+------------------------------------------------------------------------------
+{
+  "picks": [],
+  "note": "Your request is for a poem about cats, which isn't something a pickup game can match, so no games fit."
 }

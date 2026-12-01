@@ -166,7 +166,7 @@ describe("Find me a game: calling Claude (makeClaudeFinder)", () => {
       model: DEFAULT_MODEL,
     });
     const [params] = client.calls;
-    expect(params.model).to.equal("claude-opus-5-5");
+    expect(params.model).to.equal("claude-sonnet-5-5");
     expect(params.output_config).to.deep.equal({ effort: "low", format: { type: "json_schema", schema: PICKS_SCHEMA } });
     expect(params.system).to.equal(SYSTEM_PROMPT);
     expect(params.messages).to.have.length(1);
