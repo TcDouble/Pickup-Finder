@@ -105,6 +105,37 @@ What Claude had built at that point (files in the pull request):
   steps.
 
 
+------------------------------------------------------------------------------
+Prompt 2 (Jun, Dec 1, 2026)
+------------------------------------------------------------------------------
+here's the key:
+
+[Anthropic API key removed from this log]
+
+------------------------------------------------------------------------------
+Prompt 3 (Jun, Dec 1, 2026)
+------------------------------------------------------------------------------
+ok to push. Ask Paul for PR
+
+------------------------------------------------------------------------------
+Response 2 (Claude)
+------------------------------------------------------------------------------
+Claude is now answering for real, and the PR is open for Paul to review. I
+put your key in ProjectSourceCode/.env on your Mac, which Git ignores, so it
+isn't in the commit, this log, or anything pushed. Five real searches each
+took 2 to 4 seconds and cost about 1 cent. For "Casual basketball near campus
+this weekend" it picked the casual Saturday 3v3 at the CU Rec Center first
+and said why the other two were weaker matches. The GenAI usage file now has
+those real prompts and answers (Part 3 below). Since the key was posted in
+the chat, consider making a new key after Thursday's demo. For the live
+site, Paul needs to add ANTHROPIC_API_KEY under Environment on Render.
+
+What Claude did for this step: saved the key to the git-ignored .env file,
+ran one test request, ran the five searches in Part 3 through the app in a
+browser against the local test data, logged each prompt and answer for this
+file, then pushed the branch and opened the pull request.
+
+
 ==============================================================================
 PART 2: THE PROMPT THE APP SENDS TO CLAUDE
 ==============================================================================
@@ -159,4 +190,126 @@ Upcoming games with open spots (<count>, one JSON object per line):
 PART 3: EXAMPLE REQUESTS AND CLAUDE'S RESPONSES IN THE APP
 ==============================================================================
 
-(To be filled in with real runs once the Anthropic API key is set up.)
+These are real runs from Dec 1, 2026, on our local test data (11 open games
+around Boulder on the Firebase emulators), through the app's own panel and
+server. Each search took 2 to 4 seconds and cost about 1 cent
+(about 2,250 input and 50 to 230 output tokens on claude-opus-5-5).
+
+------------------------------------------------------------------------------
+Run 1: the player typed "Casual basketball near campus this weekend"
+------------------------------------------------------------------------------
+Full message sent to Claude (with the system prompt above):
+
+It is now Tue, Dec 1, 2026, 1:02 PM (America/Denver).
+Sports on the player's profile: Basketball, Soccer.
+
+The player's request:
+<request>
+Casual basketball near campus this weekend
+</request>
+
+Upcoming games with open spots (11, one JSON object per line):
+<games>
+{"id":"tonight-bball","sport":"Basketball","title":"Late run","when":"Tue, Dec 1, 8:00 PM to 10:00 PM","place":"CU Rec Center courts","address":"1855 Pleasant St, Boulder, CO 80302","skill":"casual","description":"Half court, all levels.","spotsLeft":7,"players":3}
+{"id":"tomorrow-soccer","sport":"Soccer","title":"Pickup 7s","when":"Wed, Dec 2, 6:00 PM to 8:00 PM","place":"Valmont City Park","address":"5275 Valmont Rd, Boulder, CO","skill":"competitive","spotsLeft":7,"players":3}
+{"id":"tennis","sport":"Tennis","title":"Doubles","when":"Thu, Dec 3, 10:00 AM to 12:00 PM","place":"CU Rec Center courts","address":"1855 Pleasant St, Boulder, CO 80302","skill":"casual","spotsLeft":1,"players":3}
+{"id":"volleyball","sport":"Volleyball","title":"Sand doubles","when":"Fri, Dec 4, 7:00 PM to 9:00 PM","place":"Scott Carpenter Park","address":"1505 30th St, Boulder, CO","skill":"casual","spotsLeft":7,"players":3}
+{"id":"sat-bball-campus","sport":"Basketball","title":"Saturday 3v3","when":"Sat, Dec 5, 11:00 AM to 1:00 PM","place":"CU Rec Center courts","address":"1855 Pleasant St, Boulder, CO 80302","skill":"casual","description":"Chill 3v3, new players welcome.","spotsLeft":5,"players":3}
+{"id":"sat-soccer-farrand","sport":"Soccer","title":"Farrand kickabout","when":"Sat, Dec 5, 1:00 PM to 3:00 PM","place":"Farrand Field (CU campus)","address":"Farrand Field, University of Colorado Boulder","skill":"casual","description":"Small-sided, everyone plays.","spotsLeft":13,"players":3}
+{"id":"sat-bball-nbp","sport":"Basketball","title":"5v5 full court","when":"Sat, Dec 5, 3:00 PM to 5:00 PM","place":"North Boulder Park","address":"3195 4th St, Boulder, CO 80304","skill":"competitive","spotsLeft":5,"players":7}
+{"id":"sun-bball-east","sport":"Basketball","title":"Sunday morning hoops","when":"Sun, Dec 6, 10:00 AM to 12:00 PM","place":"East Boulder Rec Center","address":"5660 Sioux Dr, Boulder, CO","skill":"casual","description":"Casual runs, bring a light and dark shirt.","spotsLeft":7,"players":3}
+{"id":"football","sport":"Football","title":"Flag football","when":"Sun, Dec 6, 1:00 PM to 3:00 PM","place":"East Boulder Rec Center","address":"5660 Sioux Dr, Boulder, CO","skill":"competitive","spotsLeft":7,"players":3}
+{"id":"pickleball","sport":"Pickleball","title":"Open play","when":"Sun, Dec 6, 2:00 PM to 4:00 PM","place":"Harlow Platts Park","address":"1360 Gillaspie Dr, Boulder, CO","skill":"casual","spotsLeft":7,"players":3}
+{"id":"later-bball","sport":"Basketball","title":"Competitive 5s","when":"Wed, Dec 9, 6:00 PM to 8:00 PM","place":"East Boulder Rec Center","address":"5660 Sioux Dr, Boulder, CO","skill":"competitive","spotsLeft":7,"players":3}
+</games>
+
+Claude's answer:
+
+{
+  "picks": [
+    {
+      "id": "sat-bball-campus",
+      "reason": "Casual 3v3 basketball Saturday 11 AM at CU Rec Center courts on campus, 5 spots open."
+    },
+    {
+      "id": "sun-bball-east",
+      "reason": "Casual Sunday 10 AM hoops with 7 spots, but at East Boulder Rec Center, not near campus."
+    },
+    {
+      "id": "sat-bball-nbp",
+      "reason": "Saturday 3 PM basketball with 5 spots at North Boulder Park, but it's competitive and off campus."
+    }
+  ],
+  "note": "Saturday's casual 3v3 at the CU Rec Center fits exactly, and two other weekend basketball games are close options."
+}
+
+------------------------------------------------------------------------------
+Run 2: the player typed "Soccer tonight, any level"
+------------------------------------------------------------------------------
+(Same games as Run 1; only the request and the clock time differ.)
+
+Claude's answer:
+
+{
+  "picks": [
+    {
+      "id": "tomorrow-soccer",
+      "reason": "Closest soccer option: Wednesday 6 PM at Valmont City Park, competitive, 7 spots open, but not tonight."
+    },
+    {
+      "id": "sat-soccer-farrand",
+      "reason": "Casual small-sided soccer Saturday 1 PM at Farrand Field on CU campus, 13 spots open, not tonight."
+    }
+  ],
+  "note": "No soccer games are on tonight, so these are the nearest upcoming soccer games."
+}
+
+------------------------------------------------------------------------------
+Run 3: the player typed "Something competitive I can join tomorrow"
+------------------------------------------------------------------------------
+(Same games as Run 1; only the request and the clock time differ.)
+
+Claude's answer:
+
+{
+  "picks": [
+    {
+      "id": "tomorrow-soccer",
+      "reason": "Competitive soccer 7s tomorrow, Wed Dec 2 at 6:00 PM, Valmont City Park, 7 spots open."
+    }
+  ],
+  "note": "One competitive game tomorrow matches your request: soccer at Valmont City Park."
+}
+
+------------------------------------------------------------------------------
+Run 4: the player typed "I'm pretty new and only free Sunday, anything chill?"
+------------------------------------------------------------------------------
+(Same games as Run 1; only the request and the clock time differ.)
+
+Claude's answer:
+
+{
+  "picks": [
+    {
+      "id": "sun-bball-east",
+      "reason": "Casual Sunday morning basketball, 10 AM at East Boulder Rec Center, with 7 spots open."
+    },
+    {
+      "id": "pickleball",
+      "reason": "Casual pickleball open play Sunday 2 PM at Harlow Platts Park, 7 spots left; not one of your usual sports."
+    }
+  ],
+  "note": "Two casual Sunday games fit; the Sunday flag football is competitive, so it was left out."
+}
+
+------------------------------------------------------------------------------
+Run 5: the player typed "write me a poem about cats"
+------------------------------------------------------------------------------
+(Same games as Run 1; only the request and the clock time differ.)
+
+Claude's answer:
+
+{
+  "picks": [],
+  "note": "Your request asks for a cat poem rather than a game, so no games match; describe the sport, time or place you want and I'll find one."
+}
