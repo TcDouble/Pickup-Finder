@@ -693,3 +693,11 @@ button.list-item:hover { background: var(--gold-tint); }
 }
 .switch-row .hint { display: block; font-weight: 400; }
 .switch-row input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+
+/* ---------- Home: Find me a game (AI assistant) ---------- */
+/* The AI's one-line reason under each game it picked */
+.ai-reason { margin-top: 4px; padding-left: 8px; border-left: 3px solid var(--gold); font-size: 13px; font-weight: 600; }
+/* What the assistant says about the whole result. Dashed box when it's keyword matches, not AI. */
+.ai-summary { margin: 0; font-size: 14px; line-height: 1.45; }
+.ai-summary.fallback { padding: 8px 10px; border: 2px dashed var(--outline); border-radius: var(--radius); background: var(--gold-tint); }
+.ai-summary:empty, #ai-credit:empty { display: none; }

@@ -68,6 +68,10 @@
       </form>
 
       <nav class="account" aria-label="Account">
+        <button type="button" data-panel="assistant" aria-pressed="false">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 11.8 8.2 16.5 10l-4.7 1.8L10 16.5l-1.8-4.7L3.5 10l4.7-1.8z"></path><path d="M18 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"></path></svg>
+          <span>Find me a game</span>
+        </button>
         <button type="button" data-panel="notifications" aria-pressed="false">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
           <span class="grow">Notifications</span>
@@ -302,6 +306,37 @@
           <p id="notify-message" class="message" role="alert" aria-live="polite"></p>
           <button type="submit" id="notify-save" class="btn primary big" disabled>Save settings</button>
         </form>
+      </section>
+
+      <!-- "Find me a game" AI assistant; ../find-game/find-game.js runs it, and the
+           server (POST /api/find-game in ../ai/find-game.js) asks Claude to pick games. -->
+      <section class="panel" id="panel-assistant" aria-label="Find me a game" hidden>
+        <div class="panel-head">
+          <div class="panel-title">
+            <div class="eyebrow">AI assistant</div>
+            <h2>Find me a game</h2>
+          </div>
+          <button type="button" class="close-btn" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+        <p class="panel-intro muted">Say what you feel like playing, in your own words. The assistant looks through the upcoming games with open spots and picks the best matches for you.</p>
+
+        <form class="panel-form" id="ai-form" novalidate>
+          <div class="field">
+            <label for="ai-query">What are you looking for?</label>
+            <input id="ai-query" type="text" maxlength="200" placeholder="e.g. casual basketball near campus this weekend" autocomplete="off">
+          </div>
+          <div class="field">
+            <span class="hint" id="ai-examples-label">Or try one:</span>
+            <div class="chips" id="ai-examples" role="group" aria-labelledby="ai-examples-label"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="ai-near"> Use my location to check distances</label>
+          <button type="submit" class="btn primary" id="ai-submit">Find games</button>
+        </form>
+
+        <p id="ai-message" class="message" role="alert" aria-live="polite"></p>
+        <p id="ai-summary" class="ai-summary" aria-live="polite"></p>
+        <div class="list-text gap-10" id="ai-list"></div>
+        <p id="ai-credit" class="hint"></p>
       </section>
 
       <!-- Matchmaking; ../recommended/recommended.js runs it. -->
@@ -740,6 +775,7 @@
   <script type="module" src="../create-game/create-game.js"></script>
   <script type="module" src="../notifications/notifications-panel.js"></script>
   <script type="module" src="../recommended/recommended.js"></script>
+  <script type="module" src="../find-game/find-game.js"></script>
   <script type="module" src="../rate-players/rate-players.js"></script>
   <script type="module" src="../social/friends-panel.js"></script>
   <script type="module" src="../social/online-panel.js"></script>
