@@ -12,7 +12,7 @@ import { getShowOnline, setShowOnline } from "../firebase/presence.js";
 import { loadMySettings, settingsChanged } from "../assets/my-settings.js";
 import { geocode } from "../assets/geocode.js";
 import { activeFilterCount, filteredCountText, setupEventFilters } from "./filters.js";
-import { gameCountText, gameDetails, groupIntoPins, pinLook, pinPosition, pinTitle, pinRsvpState } from "./map-pins.js";
+import { gameCountText, gameDetails, groupIntoPins, notStartedYet, pinLook, pinPosition, pinTitle, pinRsvpState } from "./map-pins.js";
 import { el } from "../assets/panel-helpers.js";
 
 const $ = (id) => document.getElementById(id);
@@ -90,12 +90,18 @@ function showPanel(name) {
 document.addEventListener("pickup:show-panel", (event) => showPanel(event.detail?.name ?? null));
 
 // Links in notifications open a panel: home.html?panel=rate&game=<id>.
+// My games can also open on a tab: home.html?panel=games&view=hosting.
+// The link is then cleared from the address bar, so a reload doesn't reopen it.
 function openPanelFromLink() {
   const params = new URLSearchParams(window.location.search);
   if (!params.has("panel")) return;
+  const name = params.get("panel");
   document.dispatchEvent(new CustomEvent("pickup:show-panel", {
-    detail: { name: params.get("panel"), gameId: params.get("game") },
+    detail: { name, gameId: params.get("game") },
   }));
+  const view = params.get("view");
+  if (name === "games" && ["joined", "hosting", "past"].includes(view)) loadMyGames(view);
+  history.replaceState(null, "", window.location.pathname);
 }
 
 navButtons.forEach((btn) => {
@@ -318,7 +324,8 @@ deleteForm.addEventListener("submit", async (e) => {
     const text =
       err.code === "profile/invalid" ? err.message
       : err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" ? "Incorrect password."
-      : friendlyError(err.code);
+      : /^(auth|storage)\//.test(err.code ?? "") ? friendlyError(err.code)
+      : friendlyEventError(err);
     showMessage("delete-message", text);
     btn.disabled = false;
     btn.textContent = "Delete account";
@@ -502,6 +509,8 @@ settingsForms.password.addEventListener("submit", async (e) => {
 $("set-online").addEventListener("change", async (e) => {
   try {
     await setShowOnline(e.target.checked);
+    // The Online now panel has the same switch ("Show me"); keep it in step.
+    document.dispatchEvent(new CustomEvent("pickup:show-online", { detail: { show: e.target.checked } }));
     showMessage("settings-message", e.target.checked ? "Others can see when you're online." : "You're hidden from Online now.", true);
   } catch (err) {
     console.error(err);
@@ -733,6 +742,10 @@ async function setupPickupMap() {
     },
   );
 
+  // The live query only skips games that had started when the page loaded,
+  // so redraw every minute to drop the ones that have started since.
+  setInterval(showGames, 60 * 1000);
+
   const zoomButtons = document.querySelectorAll(".zoom button");
   zoomButtons[0].addEventListener("click", () => {
     map.setZoom(map.getZoom() + 1);
@@ -772,7 +785,7 @@ function warnAboutUnmappable(events) {
 // Games without a valid saved location are left off the map, and one pin
 // failing doesn't stop the rest.
 function displayEvents(events) {
-  const onMap = events.filter((event) => pinPosition(event));
+  const onMap = notStartedYet(events).filter((event) => pinPosition(event));
   const { pins } = groupIntoPins(filters.filterEvents(onMap));
 
   const shown = new Set();
@@ -1115,7 +1128,14 @@ async function loadMyGames(view = "joined") {
         card.append(editButton);
       }
 
-      if (view === "joined") {
+      // Joined also lists the games you host (hosts count as players). The
+      // host can't leave, only cancel, so those get a label instead.
+      if (view === "joined" && event.isHost && event.status !== "cancelled") {
+        const state = document.createElement("span");
+        state.className = "card-state";
+        state.textContent = "Hosting";
+        card.append(state);
+      } else if (view === "joined" && event.status !== "cancelled") {
         const leaveButton = document.createElement("button");
         leaveButton.type = "button";
         leaveButton.className = "btn";
@@ -1130,10 +1150,13 @@ async function loadMyGames(view = "joined") {
 
           try {
             await cancelRsvp(event.id);
+            // An open map popup may still say "You joined this event."
+            pinRsvpRequests.delete(event.id);
+            refreshOpenPin();
             await loadMyGames("joined");
           } catch (error) {
             console.error("Unable to leave game:", error);
-            alert(friendlyError(error.code));
+            alert(friendlyEventError(error));
             leaveButton.disabled = false;
             leaveButton.textContent = "Leave";
           }

@@ -48,6 +48,11 @@ onPanelOpen("online", () => {
 
 onFriendsChange(() => draw());
 
+// Settings has the same switch; home.js sends this when it changes there.
+document.addEventListener("pickup:show-online", (event) => {
+  showMe.checked = Boolean(event.detail?.show);
+});
+
 showMe.addEventListener("change", async () => {
   const show = showMe.checked;
   showMe.disabled = true;

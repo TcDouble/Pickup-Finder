@@ -8,6 +8,7 @@ import {
   gameCountText,
   gameDetails,
   groupIntoPins,
+  notStartedYet,
   pinLook,
   pinPosition,
   pinTitle,
@@ -219,6 +220,23 @@ describe("map pins (unit)", () => {
         endTime: new Date("2026-11-22T08:00:00Z"), // 1 AM
       });
       expect(plain(gameDetails(late, { timeZone }).time)).to.equal("10:00 PM – 1:00 AM");
+    });
+  });
+
+  describe("notStartedYet", () => {
+    const start = new Date("2026-11-22T01:00:00Z");
+
+    it("drops games once their start time has passed", () => {
+      const games = [game("soon"), game("later", { startTime: new Date("2026-11-22T02:00:00Z") })];
+      const ids = (list) => list.map((g) => g.id);
+      expect(ids(notStartedYet(games, new Date(start.getTime() - 60e3)))).to.deep.equal(["soon", "later"]);
+      expect(ids(notStartedYet(games, start))).to.deep.equal(["later"]);
+      expect(ids(notStartedYet(games, new Date("2026-11-22T02:30:00Z")))).to.deep.equal([]);
+    });
+
+    it("keeps games without a usable start time", () => {
+      const games = [game("none", { startTime: null }), game("bad", { startTime: new Date("nope") })];
+      expect(notStartedYet(games, start)).to.have.length(2);
     });
   });
 

@@ -266,7 +266,7 @@ form.addEventListener("submit", async (event) => {
     showMessage("Your game has been updated!", true);
 
     setTimeout(() => {
-      window.location.href = "../login-and-registration/home.html?panel=games";
+      window.location.href = "../login-and-registration/home.html?panel=games&view=hosting";
     }, 1000);
   } catch (error) {
     console.error("Unable to update game:", error);
@@ -303,7 +303,7 @@ cancelBtn.addEventListener("click", async () => {
     showMessage("Your game has been cancelled.", true);
 
     setTimeout(() => {
-      window.location.href = "../login-and-registration/home.html?panel=games";
+      window.location.href = "../login-and-registration/home.html?panel=games&view=hosting";
     }, 1000);
   } catch (error) {
     console.error("Unable to cancel game:", error);
