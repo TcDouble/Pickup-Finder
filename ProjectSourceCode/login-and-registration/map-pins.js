@@ -95,6 +95,15 @@ export function gameDetails(event, { timeZone } = {}) {
   };
 }
 
+/**
+ * The games that haven't started yet. The map's live query only skips games
+ * that had started when the page loaded, so the page drops the rest as the
+ * clock moves on. Games without a start time are kept.
+ */
+export function notStartedYet(events, now = new Date()) {
+  return events.filter((event) => startMs(event) > now.getTime());
+}
+
 /** The box above the map: "3 games available". */
 export function gameCountText(count) {
   return count === 0 ? "No upcoming games yet" : `${plural(count, "game")} available`;
