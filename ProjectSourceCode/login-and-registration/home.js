@@ -1108,15 +1108,38 @@ async function loadMyGames(view = "joined") {
         editButton.type = "button";
         editButton.className = "btn";
         editButton.textContent = "Edit";
-
         editButton.addEventListener("click", () => {
           window.location.href =
             `../edit-game/edit-game.html?game=${encodeURIComponent(event.id)}`;
         });
-
         card.append(editButton);
       }
 
+      if (view === "joined") {
+        const leaveButton = document.createElement("button");
+        leaveButton.type = "button";
+        leaveButton.className = "btn";
+        leaveButton.textContent = "Leave";
+        leaveButton.addEventListener("click", async () => {
+          if (!window.confirm("Are you sure you want to leave this game?")) {
+            return;
+          }
+
+          leaveButton.disabled = true;
+          leaveButton.textContent = "Leaving...";
+
+          try {
+            await cancelRsvp(event.id);
+            await loadMyGames("joined");
+          } catch (error) {
+            console.error("Unable to leave game:", error);
+            alert(friendlyError(error.code));
+            leaveButton.disabled = false;
+            leaveButton.textContent = "Leave";
+          }
+        });
+        card.append(leaveButton);
+      }
       myGamesList.append(card);
     });
   } catch (error) {
