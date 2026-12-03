@@ -32,23 +32,27 @@ Render runs the web server in `ProjectSourceCode/index.js`. Open the link to sig
 
 - **User Registration and Login:** Secure user authentication using Firebase Authentication. The home page requires login: a signed-out user is sent to the login page, and a user with no profile is sent to registration.
 - **User Profiles:** Store user information and preferences using Cloud Firestore, with optional profile picture uploads using Firebase Storage. The Profile panel on the home page shows your games played, games hosted, and sportsmanship score, and lets you edit your picture, name, city, sports and skill levels, and bio, get a password reset email, or delete your account.
-- **Google Maps Integration:** An interactive map on the home page shows upcoming games as pins, loaded live from Firestore. Clicking a pin shows the sport, place, time, and player count. "Start location tracking" shows your position on the map without saving it anywhere.
+- **Google Maps Integration:** An interactive map on the home page shows upcoming games as pins, loaded live from Firestore. Clicking a pin shows the sport, place, time, player count, and skill level, with a button to join or leave the game right there. "Start location tracking" shows your position on the map without saving it anywhere.
+- **Filters:** The sidebar filters the map by sport, time (today, tonight, this weekend, or the next 7 days), skill level, and place name, and the map shows how many games match.
 - **Create Games:** Allow authenticated users to create sports events with information such as location, date, time, sport, skill level, and player limit, from the "+ Host a game" panel on the home page.
+- **My Games and Editing:** The My games panel lists the games you've joined (with a Leave button), the games you host, and your past games. Hosts can edit a game's details or cancel it.
 - **Find me a game (AI assistant):** Type what you feel like playing in your own words, like "casual basketball near campus this weekend", and the assistant picks the best matching open games, each with a one-line reason and a Join button. It uses Claude, Anthropic's AI model, through our server. See [AI Feature: Find me a game](#ai-feature-find-me-a-game).
 - **Recommended Games and Matchmaking:** The Recommended panel ranks open games by how close their players' sportsmanship scores are to yours, with a Join button on each game.
 - **Sportsmanship Ratings:** After a game, the Rate players panel lets you rate each other player positive or negative, with an optional comment, within 14 days. Each player gets a public sportsmanship score from 0 to 100.
 - **Notifications:** The Notifications panel shows an in-app inbox and notification settings. A Node.js notifier server, run in Docker, sends match alerts for new games, a reminder an hour before each game, and a request to rate the players after it, by email, text message, or desktop notification, whichever the player turns on.
 - **Friends:** The Friends panel lets you send, accept, decline, and cancel friend requests, find players by name, unfriend, see which friends are online or when they were last on, and see the upcoming games your friends are going to, with a Join button.
 - **Who's Online:** The Online now panel lists the players who have the app open right now, friends first, with an Add friend button, and the sidebar shows how many are online. A "Show me in this list" box lets you hide yourself.
-- **Event Database:** Store game information and participant data in Firebase Firestore. Firestore security rules decide who can read and change each collection, and enforce the player limit and host-only edits.
-- **User Interface:** Responsive pages built with HTML, CSS, and JavaScript, sharing one global `style.css`.
+- **Global Chat:** One chat room where every signed-in player can post, for finding teammates at the last minute.
+- **Settings:** The Profile panel's Settings screen covers your account (change email or password, reset password, delete account), privacy (online status, hiding your city, who can send friend requests), the map (home area, miles or kilometers, starting sports), and appearance (light, dark, or system theme, and larger text).
+- **Event Database:** Store game information and participant data in Firebase Firestore. Firestore security rules decide who can read and change each collection, and enforce the player limit and host-only edits. The rules and indexes are deployed to the live Firebase project.
+- **User Interface:** Responsive pages built with HTML, CSS, and JavaScript, sharing one global `style.css` in CU Boulder's colors, with a dark mode and layouts for phones.
 
-### In Progress
+### Future Enhancements
 
-- Sidebar filters: the home page loads `filters.js` (sport chips, time, skill level, and location search), and the controls respond, but the map doesn't use them to hide games yet.
-- My games panel (Joined, Hosting, and Past), and joining a game from its map pin.
-- Event editing.
-- Deploying the Firestore security rules, indexes, and Storage rules to the live Firebase project with `npm run deploy:rules` from `ProjectSourceCode/`. The Friends and Online now panels need the new `friendships` and `presence` rules and the `presence` index before they work on the live site.
+- Search for games and players from one search box (issue #34).
+- Ads to support the app (issue #14).
+- Releasing the iOS app, which already wraps the same pages with Capacitor, on the App Store.
+- Moderation tools for the global chat.
 
 ## Technologies Used
 
@@ -86,7 +90,8 @@ To run the tests or the notifier:
 - `ProjectSourceCode/index.js` — Web server that serves the pages and the Google Maps key (what Render runs)
 - `ProjectSourceCode/login-and-registration/` — Login, registration, and home pages, with the map
 - `ProjectSourceCode/create-game/` — Game creation functionality
-- `ProjectSourceCode/recommended/`, `rate-players/`, `notifications/`, `social/` — Home page panels for recommended games, sportsmanship ratings, notifications, friends, and who's online
+- `ProjectSourceCode/edit-game/` — The Edit game page for hosts
+- `ProjectSourceCode/recommended/`, `rate-players/`, `notifications/`, `social/` — Home page panels for recommended games, sportsmanship ratings, notifications, friends, who's online, and the global chat
 - `ProjectSourceCode/find-game/` — The Find me a game panel (the page side of the AI assistant)
 - `ProjectSourceCode/ai/` — The server side of the AI assistant: the prompt and the call to Claude (never sent to browsers)
 - `ProjectSourceCode/assets/` — Global `style.css`, shared panel helpers, and images
@@ -96,7 +101,7 @@ To run the tests or the notifier:
 - `ProjectSourceCode/docker-compose.test.yaml` — Docker testing configuration
 - `ProjectSourceCode/README.md` — Database design, collections, and risks
 - `milestones/uat-plan.md` — User Acceptance Testing plan
-- `MilestoneSubmissions/` — Project proposal, release notes (`ReleaseNotes.md`), and the GenAI usage log (`genAI_usage_extra_credit.txt`)
+- `MilestoneSubmissions/` — Project proposal, release notes (`ReleaseNotes.md`), the final presentation (`ProjectPresentation_012-4.pdf`), and the GenAI usage log (`genAI_usage_extra_credit.txt`)
 - `TeamMeetingLogs/MeetingMinutes.md` — Weekly meeting notes
 
 ## Running the Application Locally
@@ -151,9 +156,9 @@ This is our "Responsible GenAI Integration" feature. It recommends games based o
 
 ## Lab 10 — Automated Testing
 
-The project uses automated tests to verify registration functionality, Firebase security rules, profile picture handling, profile functions, the home page panels, and game creation.
+The project uses automated tests to verify registration functionality, Firebase security rules, profile picture handling, profile functions, settings, the home page panels, the map pins and filters, the AI assistant, and game creation.
 
-Tests run against Firebase Emulators to prevent modifications to production data. The suite has 90 tests as of November 18, 2026.
+Tests run against Firebase Emulators to prevent modifications to production data. The suite has 217 tests, all passing in Docker as of December 2, 2026.
 
 ### Running Tests Locally
 
@@ -199,7 +204,7 @@ The UAT plan covers three major features:
 2. Login and authentication.
 3. Game creation and participation.
 
-The plan is available at `milestones/uat-plan.md`. Manual UAT execution is planned separately.
+The plan and its results are in `milestones/uat-plan.md`. All 8 test cases were run on the live site and passed (results recorded December 1, 2026).
 
 ## Project Documentation
 
