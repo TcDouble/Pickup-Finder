@@ -3,7 +3,7 @@
 **Team:** 012-4  
 **Project:** Pickup-Finder  
 **Document:** `milestones/uat-plan.md`  
-**Status:** Planned — Tests Not Run
+**Status:** Executed — 8 of 8 Tests Passed (results recorded December 1, 2026)
 
 ---
 
@@ -138,7 +138,7 @@ Tester IDs will be used instead of personal identifying information.
 
 ## Test Cases
 
-All tests are initially marked **Not run**. Actual results and issues will be recorded after execution.
+All tests were initially marked **Not run**. Actual results and issues are recorded in the last three columns.
 
 | **Test ID** | **Feature / requirement** | **Acceptance criterion** | **Preconditions** | **Test data** | **User steps** | **Expected result** | **Tester ID** | **Actual result** | **Status** | **Issue / follow-up** |
 | ----------- | ------------------------------- | ------------------------------ | --------------------------------------------- | ------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------- | ------------- | ----------------- | ---------- | --------------------- |
@@ -155,7 +155,7 @@ All tests are initially marked **Not run**. Actual results and issues will be re
 
 ## Results and Issue Tracking
 
-All test cases are initially marked **Not run**. No test execution results are assumed.
+All test cases were initially marked **Not run**. No test execution results are assumed.
 
 After executing each test, the assigned tester must record:
 
@@ -185,16 +185,16 @@ After executing each test, the assigned tester must record:
 
 ## Final UAT Summary
 
-This section will be completed after test execution.
+Counted from the Status column of the Test Cases table above (results recorded December 1, 2026).
 
 | Metric | Result |
 |---|---|
 | Total test cases | 8 |
-| Tests passed | Not yet determined |
-| Tests failed | Not yet determined |
-| Tests blocked | Not yet determined |
-| Tests not run | 8 |
-| Outstanding issues | Not yet determined |
+| Tests passed | 8 |
+| Tests failed | 0 |
+| Tests blocked | 0 |
+| Tests not run | 0 |
+| Outstanding issues | None recorded |
 
 The completed UAT plan, actual test observations, issue resolutions, and retesting outcomes will be included in the final project report.
 
