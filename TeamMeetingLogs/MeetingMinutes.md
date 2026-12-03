@@ -19,10 +19,6 @@ Each week lists the agenda, the decisions made, the alternatives discussed, and 
 - Julian implemented filters to events.
 - Jun fixed bugs connecting features with Firebase.
 - Thiru checked functionality.
-- Since November 10, 2026, the notifier (notifier/) is a Node.js server of ours that runs in a Docker container and connects the database to email, text messages, and desktop notifications. The tests also run in containers (docker-compose.test.yaml). That covers part of both requirements, but the pages still don't go through a server and aren't served from a container.
-Ask the TA at the next weekly meeting whether Firebase plus the notifier counts as the server and database, and write the answer in the meeting minutes.
-If it doesn't count, the smallest fix is a small Node/Express server in a Docker container that serves the pages in ProjectSourceCode/, plus a docker-compose.yml that starts it. The pages and Firestore code stay the same.
-The Firebase emulators can also run in a container for local development, which would cover Docker for the database side.
 
 ### Decisions made
 
